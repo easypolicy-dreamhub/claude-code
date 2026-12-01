@@ -18,6 +18,7 @@ These tools run on the owner's cPanel hosting, not from this repo. The owner upl
 | `agency-report/` | `members/agency-report/` (tool key `agency-report`) | yes |
 | `legacy-planner/` | `members/legacy-planner/` | yes (from `/members/apps.js`) |
 | `monthly-report/` | `members/monthly-report/` | yes (from `/members/apps.js`) |
+| `journey/` (public page "The journey of wealth", not a members tool) | `journey/` (`public_html/journey/index.html`) | yes (owner's cPanel screenshot) |
 | `ai-coach/`, `scientific-calculator/`, `qr-resized/` | not listed in `/members/apps.js`: ask the owner | no |
 
 `/members/apps.js` is the list of tools and their folders (`/members/<folder>/`). Each tool's `key` ties it to Members & Access and `private/lib/tools.php`, so a new tool also needs its key added there.
