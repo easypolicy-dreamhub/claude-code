@@ -11,7 +11,7 @@ $action = (string) ($_GET['action'] ?? '');
 $isPost = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
 
 const COACH_ADMIN_ACTIONS = ['list_models', 'test_connection', 'settings', 'save_settings', 'save_instructions', 'restore_instructions', 'upload_pdf', 'delete_pdf', 'save_suggestions'];
-const COACH_POST_ACTIONS = ['save_suggestions', 'list_models', 'test_connection', 'chat', 'save_settings', 'save_instructions', 'restore_instructions', 'upload_pdf', 'delete_pdf'];
+const COACH_POST_ACTIONS = ['new_chat', 'forget_me', 'save_suggestions', 'list_models', 'test_connection', 'chat', 'save_settings', 'save_instructions', 'restore_instructions', 'upload_pdf', 'delete_pdf'];
 
 // Admin actions are checked on the SERVER before anything else happens.
 if (in_array($action, COACH_ADMIN_ACTIONS, true)) {
@@ -73,7 +73,8 @@ switch ($action) {
 
     case 'history':
         $chat = coach_chat_load(coach_member_dir($member['id'])); // no lock: a reply being written in the background must not hold the page up
-        $msgs = array_slice($chat['messages'], -100);
+        $msgs = array_slice($chat['messages'], (int) ($chat['session_from'] ?? 0)); // only the current conversation
+        $msgs = array_slice($msgs, -100);
         $out(['messages' => array_map(fn($m) => ['role' => $m['r'], 'text' => $m['c'], 'ts' => $m['t'], 'handoff' => !empty($m['h'])], $msgs)]);
 
     case 'chat':
@@ -138,6 +139,7 @@ switch ($action) {
             if (count($chat['messages']) > 500) {
                 $chat['messages'] = array_slice($chat['messages'], 100);
                 $chat['notes_upto'] = max(0, ($chat['notes_upto'] ?? 0) - 100);
+                $chat['session_from'] = max(0, ($chat['session_from'] ?? 0) - 100);
             }
             coach_write_json("$dir/chat.json", $chat);
             coach_write_json(coach_data_root() . '/usage/last_usage.json', $res['usage']);
@@ -162,6 +164,43 @@ switch ($action) {
                 }
             }
             exit;
+        });
+        break;
+
+    case 'new_chat':
+        // Start a clean conversation. Old messages stay stored (and their questions stay in the usage log) but are hidden
+        // from the page and from the coach. The private coaching summary is kept, and brought up to date in the background.
+        coach_with_member($member['id'], function ($dir) use ($member) {
+            $chat = coach_chat_load($dir);
+            $count = count($chat['messages']);
+            $chat['session_from'] = $count;
+            coach_write_json("$dir/chat.json", $chat);
+            coach_respond_then_continue(['ok' => true]);
+            @set_time_limit(120);
+            if ($count - (int) ($chat['notes_upto'] ?? 0) >= 2) { // fold what the old conversation taught the coach into the summary
+                $slice = array_slice($chat['messages'], (int) $chat['notes_upto']);
+                $notes = coach_update_notes((string) ($chat['notes'] ?? ''), $slice);
+                if ($notes !== null) {
+                    $chat['notes'] = $notes;
+                    $chat['notes_upto'] = $count;
+                    coach_write_json("$dir/chat.json", $chat);
+                }
+            }
+            exit;
+        });
+        break;
+
+    case 'forget_me':
+        // Really delete: the person's chat messages and the coach's private summary about them. Questions already asked
+        // stay in the usage log (that is what leaders see), and the page says so before this runs.
+        coach_with_member($member['id'], function ($dir) use ($out) {
+            $chat = coach_chat_load($dir);
+            $chat['messages'] = [];
+            $chat['notes'] = '';
+            $chat['notes_upto'] = 0;
+            $chat['session_from'] = 0;
+            coach_write_json("$dir/chat.json", $chat);
+            $out(['ok' => true]);
         });
         break;
 

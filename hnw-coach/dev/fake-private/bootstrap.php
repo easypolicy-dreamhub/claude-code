@@ -13,6 +13,7 @@ function dev_users(): array
         'carol'     => $row(13, 'carol@example.com', 'Carol'),
         'erin'      => $row(14, 'erin@example.com', 'Erin'),
         'dora'      => $row(16, 'dora@example.com', 'Dora'),
+        'fred'      => $row(19, 'fred@example.com', 'Fred'),
         'teamadmin' => $row(15, 'ta@example.com', 'Team Admin', 0, 1),
         'notool'    => $row(17, 'nt@example.com', 'No Tool'),
         'boss'      => $row(1, 'boss@example.com', 'Boss', 1),

@@ -201,7 +201,8 @@ function coach_reply(array $member, array $chat, string $userMessage, string $in
         ['role' => 'user', 'parts' => $lead],
         ['role' => 'model', 'parts' => [['text' => 'Understood. Ready to coach.']]],
     ];
-    $hist = array_slice($chat['messages'], -$window);
+    $from = max((int) ($chat['session_from'] ?? 0), count($chat['messages']) - $window); // only the current conversation, at most $window messages
+    $hist = array_slice($chat['messages'], $from);
     while ($hist && $hist[0]['r'] !== 'user') {
         array_shift($hist);
     }

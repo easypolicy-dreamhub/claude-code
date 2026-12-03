@@ -413,7 +413,8 @@ function coach_with_member(string $memberId, callable $fn)
 
 function coach_chat_load(string $dir): array
 {
-    return coach_read_json("$dir/chat.json", ['messages' => [], 'notes' => '', 'notes_upto' => 0, 'recent' => []]);
+    // session_from: where the current conversation starts. Earlier messages stay stored but are hidden ("New chat").
+    return coach_read_json("$dir/chat.json", ['messages' => [], 'notes' => '', 'notes_upto' => 0, 'recent' => [], 'session_from' => 0]);
 }
 
 /* ---------- Chat jobs: the page starts a reply and then asks for it, so no single request stays open for long ---------- */

@@ -54,6 +54,7 @@ h2{font:600 18px/1.2 Poppins,"DM Sans",sans-serif;margin:0 0 4px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .chip{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;min-height:40px;text-align:left}
 .txt{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font:inherit;background:#fff;color:var(--ink);margin:6px 0}
+.chatbar{display:flex;justify-content:flex-end;gap:14px;margin:-4px 0 4px}
 .chip.more{background:#fff;font-weight:500}
 .note{color:var(--muted);font-size:13px;margin:10px 0 0}
 /* settings + usage */
@@ -109,6 +110,7 @@ td button.link{background:none;border:0;color:var(--ink);font:inherit;text-decor
 
   <section class="panel on" id="p-chat">
     <div id="chat-banner"></div>
+    <div class="chatbar"><button class="link-btn" id="new-chat" type="button" data-i="new_chat"></button><button class="link-btn danger" id="forget-me" type="button" data-i="forget_me"></button></div>
     <div id="log" aria-live="polite"></div>
     <div class="chips" id="chips"></div>
     <form id="form" autocomplete="off">
@@ -183,6 +185,7 @@ td button.link{background:none;border:0;color:var(--ink);font:inherit;text-decor
 (function(){
 const T={
 zh:{
+ new_chat:'＋ 新对话',forget_me:'忘记我',confirm_new:'开始新对话吗？之前的消息会收起来，教练会重新开始对话，但仍记得你的学习重点。你以前提过的问题，领袖仍然看得到。',confirm_forget:'要清除教练对你的记忆和你的全部聊天记录吗？这个操作无法撤销。你以前提过的问题，领袖仍然看得到。',forgot:'已清除。',
  scope_team:'我的团队',scope_all:'所有人',scope_note_team:'显示你自己和你下线的人。',scope_note_all:'显示所有可以使用教练的人。',f_all:'全部',f_idle:'7 天内没提问',th_nudge:'提醒',nudge_btn:'提醒',nudge_msg:n=>'你好 '+n+'，HNW 教练已经上线了，可以练习应对高资产客户的话术。有空试试看，卡住的地方随时找我。',never_asked:'从未提问',
  models_rec:'推荐模型',models_close:'关闭',models_all:n=>'显示其余 '+n+' 个模型',models_less:'收起其余模型',cur_line:m=>'目前使用：'+m,cur_note:'Google 的列表没有显示这个名称（别名常常不在列表中）。只要「测试连接」通过，就说明它可用。',kind_lite:'最快、最省（推荐）',kind_flash:'均衡',kind_pro:'最强，但较慢、较贵',models_hide:'收起模型列表',
  models_btn:'显示可用模型',models_loading:'正在向 Google 查询…',models_none:'没有找到可用的聊天模型。',use_model:'使用',cur_tag:'（目前使用）',models_hint:'点「使用」会把名称填进上面的模型框，然后请点「保存连接设置」。',
@@ -231,6 +234,7 @@ zh:{
  loading:'加载中…',to_leader:'已转交领袖',no_q_period:'此期间没有提问。',never:'从未',loc:'zh-CN'
 },
 en:{
+ new_chat:'+ New chat',forget_me:'Forget me',confirm_new:'Start a new conversation? Earlier messages are put away and the coach starts the conversation fresh, but still remembers your learning points. Questions you already asked stay visible to your leaders.',confirm_forget:'Erase what the coach remembers about you and all your chat history? This cannot be undone. Questions you already asked stay visible to your leaders.',forgot:'Done.',
  scope_team:'My team',scope_all:'Everyone',scope_note_team:'Showing you and the people below you.',scope_note_all:'Showing everyone who can use the coach.',f_all:'All',f_idle:'Not active in 7 days',th_nudge:'Nudge',nudge_btn:'Nudge',nudge_msg:n=>'Hi '+n+', the HNW Coach is ready. Try it to practise your high-net-worth client conversations. Tell me if you get stuck.',never_asked:'never asked',
  models_rec:'Recommended models',models_close:'Close',models_all:n=>'Show the other '+n+' models',models_less:'Hide the other models',cur_line:m=>'Currently using: '+m,cur_note:'Google\'s list does not show this name (aliases are often missing from it). If Test connection passes, it works.',kind_lite:'Fastest and cheapest (recommended)',kind_flash:'Balanced',kind_pro:'Strongest, but slower and costlier',models_hide:'Hide the model list',
  models_btn:'Show available models',models_loading:'Asking Google…',models_none:'No chat models were found.',use_model:'Use',cur_tag:' (current)',models_hint:'Tap Use to fill the model box above, then tap Save connection.',
@@ -366,7 +370,7 @@ async function waitJob(job){
   }
   throw new Error(t('slow'));
 }
-function setBusy(b){$('#send').disabled=b;$('#msg').disabled=b}
+function setBusy(b){$('#send').disabled=b;$('#msg').disabled=b;$('#new-chat').disabled=b;$('#forget-me').disabled=b}
 $('#form').addEventListener('submit',async e=>{
   e.preventDefault();
   const ta=$('#msg'),text=ta.value.trim();if(!text)return;
@@ -552,6 +556,15 @@ document.querySelectorAll('#ranges .pill').forEach(b=>b.addEventListener('click'
   range=b.dataset.r;document.querySelectorAll('#ranges .pill').forEach(x=>x.classList.toggle('on',x===b));loadUsage();
 }));
 let usageView='team',peopleFilter='all',lastUsage=null;
+async function restartChat(){log.innerHTML='';try{await loadChat()}catch(e){addErr(e.message)}sugOrder=[];renderChips()}
+$('#new-chat').addEventListener('click',async()=>{
+  if(!confirm(t('confirm_new')))return;
+  setBusy(true);try{await api('new_chat',{method:'POST',json:{}});await restartChat()}catch(e){addErr(e.message)}setBusy(false);
+});
+$('#forget-me').addEventListener('click',async()=>{
+  if(!confirm(t('confirm_forget')))return;
+  setBusy(true);try{await api('forget_me',{method:'POST',json:{}});await restartChat()}catch(e){addErr(e.message)}setBusy(false);
+});
 document.querySelectorAll('#scope-pills .pill').forEach(b=>b.addEventListener('click',()=>{
   usageView=b.dataset.s;document.querySelectorAll('#scope-pills .pill').forEach(x=>x.classList.toggle('on',x===b));loadUsage();
 }));

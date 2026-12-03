@@ -289,6 +289,35 @@ $otherM = substr(hash('sha256', '15'), 0, 32); // Team Admin (id 15) sits in a d
 [$c, $d] = req('boss', 'GET', 'usage_member', '&range=all&scope=team&m=' . $otherM); ok($c === 200 && ($d['questions'] ?? ['x']) === [], 'on "My team" the super admin does not get questions from other teams');
 [$c, $d] = req('boss', 'GET', 'usage_member', '&range=all&scope=all&m=' . $otherM); ok($c === 200 && count($d['questions'] ?? []) === 1, 'on "Everyone" the super admin can read them');
 
+echo "\n== New chat and Forget me ==\n";
+req('fred', 'POST', 'chat', '', ['message' => 'fred first question']); req('fred', 'POST', 'chat', '', ['message' => 'fred second question']);
+[$c, $d] = req('fred', 'GET', 'history'); ok(count($d['messages'] ?? []) === 4, 'before: the conversation has 2 questions and 2 answers');
+[$c] = req('alan', 'GET', 'history'); [$c, $alanBefore] = req('alan', 'GET', 'history');
+[$c, $d] = req('fred', 'POST', 'new_chat', '', []); ok($c === 200 && ($d['ok'] ?? false) === true, 'New chat works');
+sleep(2); // the summary is brought up to date in the background
+[$c, $d] = req('fred', 'GET', 'history'); ok($c === 200 && ($d['messages'] ?? ['x']) === [], 'after New chat the page shows an empty conversation');
+file_put_contents($mockLog, '');
+req('fred', 'POST', 'chat', '', ['message' => 'fred third question']);
+$sent = json_encode(mocklog()[0]['body']['contents'] ?? [], JSON_UNESCAPED_UNICODE);
+ok(!str_contains($sent, 'fred first question') && !str_contains($sent, 'fred second question') && str_contains($sent, 'fred third question'), 'the coach no longer sees the old conversation after New chat');
+ok(str_contains($sent, 'likes role-play practice'), 'but it still has the private summary, brought up to date with the old conversation');
+$fredFile = getenv('TEST_DATA_DIR') . '/members/' . substr(hash('sha256', '19'), 0, 32) . '/chat.json'; $fc = json_decode((string) file_get_contents($fredFile), true);
+ok(count($fc['messages'] ?? []) === 6 && ($fc['session_from'] ?? -1) === 4, 'the old messages are kept on the server, just hidden');
+[$c, $d] = req('fred', 'GET', 'history'); ok(count($d['messages'] ?? []) === 2, 'the new conversation shows only the new exchange');
+[$c, $d] = req('fred', 'POST', 'forget_me', '', []); ok($c === 200, 'Forget me works');
+[$c, $d] = req('fred', 'GET', 'history'); ok(($d['messages'] ?? ['x']) === [], 'after Forget me there is no chat history');
+$fc = json_decode((string) file_get_contents($fredFile), true);
+ok(($fc['messages'] ?? ['x']) === [] && ($fc['notes'] ?? 'x') === '' && ($fc['notes_upto'] ?? -1) === 0, 'Forget me really deletes the messages and the private summary from the server');
+file_put_contents($mockLog, '');
+req('fred', 'POST', 'chat', '', ['message' => 'fred fourth question']);
+$sent = json_encode(mocklog()[0]['body']['contents'] ?? [], JSON_UNESCAPED_UNICODE);
+ok(str_contains($sent, '(none yet') && !str_contains($sent, 'likes role-play practice'), 'the coach has no memory of that person any more');
+[$c, $d] = req('boss', 'GET', 'usage_member', '&range=all&scope=all&m=' . substr(hash('sha256', '19'), 0, 32));
+ok(count($d['questions'] ?? []) === 4, 'the questions Fred asked stay in the usage log for leaders', json_encode(count($d['questions'] ?? [])));
+[$c, $d] = req('alan', 'GET', 'history'); ok($d === $alanBefore, 'nobody else\'s chat is touched');
+[$c] = req('notool', 'POST', 'new_chat', '', []); ok($c === 403, 'someone without the tool cannot use New chat');
+[$c] = req('notool', 'POST', 'forget_me', '', []); ok($c === 403, 'someone without the tool cannot use Forget me');
+
 echo "\n== Quick-start suggestions ==\n";
 [$c, $d] = req('alan', 'GET', 'me'); $sg = $d['suggestions'] ?? [];
 ok($c === 200 && count($sg) === 30 && !array_filter($sg, fn($x) => $x['zh'] === '' || $x['en'] === ''), 'members get the built-in 30 suggestions, each in both languages');
