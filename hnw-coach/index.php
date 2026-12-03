@@ -185,7 +185,7 @@ td button.link{background:none;border:0;color:var(--ink);font:inherit;text-decor
 (function(){
 const T={
 zh:{
- new_chat:'＋ 新对话',forget_me:'忘记我',confirm_new:'开始新对话吗？之前的消息会收起来，教练会重新开始对话，但仍记得你的学习重点。你以前提过的问题，领袖仍然看得到。',confirm_forget:'要清除教练对你的记忆和你的全部聊天记录吗？这个操作无法撤销。你以前提过的问题，领袖仍然看得到。',forgot:'已清除。',
+ new_chat:'＋ 新对话',forget_me:'清除记忆',confirm_new:'开始新对话吗？之前的消息会收起来，教练会重新开始对话，但仍记得你的学习重点。你以前提过的问题，主管仍然看得到。',confirm_forget:'要清除教练对你的记忆和你的全部聊天记录吗？这个操作无法撤销。你以前提过的问题，主管仍然看得到。',forgot:'已清除。',
  scope_team:'我的团队',scope_all:'所有人',scope_note_team:'显示你自己和你下线的人。',scope_note_all:'显示所有可以使用教练的人。',f_all:'全部',f_idle:'7 天内没提问',th_nudge:'提醒',nudge_btn:'提醒',nudge_msg:n=>'你好 '+n+'，HNW 教练已经上线了，可以练习应对高资产客户的话术。有空试试看，卡住的地方随时找我。',never_asked:'从未提问',
  models_rec:'推荐模型',models_close:'关闭',models_all:n=>'显示其余 '+n+' 个模型',models_less:'收起其余模型',cur_line:m=>'目前使用：'+m,cur_note:'Google 的列表没有显示这个名称（别名常常不在列表中）。只要「测试连接」通过，就说明它可用。',kind_lite:'最快、最省（推荐）',kind_flash:'均衡',kind_pro:'最强，但较慢、较贵',models_hide:'收起模型列表',
  models_btn:'显示可用模型',models_loading:'正在向 Google 查询…',models_none:'没有找到可用的聊天模型。',use_model:'使用',cur_tag:'（目前使用）',models_hint:'点「使用」会把名称填进上面的模型框，然后请点「保存连接设置」。',
@@ -199,14 +199,14 @@ zh:{
  more_ideas:'换一批',team_only:'这里只显示你自己和你团队的情况，而且只有问题，没有教练的回答。',
  sugg_h:'快速开始建议',sugg_p:'聊天框下面显示的建议问题。每行一条，写成「中文 | English」；只写一种语言的话，两种语言都会显示它。页面每次随机显示 3 条，点「换一批」看另外 3 条。',
  save_sugg:'保存建议',reset_sugg:'恢复内置建议',sugg_saved:'已保存。',sugg_reset_done:'已恢复内置建议。',confirm_reset_sugg:'要放弃你的修改，恢复内置的建议吗？',sugg_custom:'目前使用你自己的列表。',sugg_builtin:'目前显示的是内置列表，保存后会变成你自己的列表。',sugg_n:n=>'共 '+n+' 条。',
- note:'演练中输入「暂停」取得提示，输入「结束演练」取得评分卡。⚠️ 请勿输入真实客户姓名或个资。你的对话只有你自己看得到。你上线的领袖和超级管理员能看到你提出的问题，但看不到教练的回答。',
+ note:'演练中输入「暂停」取得提示，输入「结束演练」取得评分卡。⚠️ 请勿输入真实客户姓名或个资。你的对话只有你自己看得到。你上线的主管和超级管理员能看到你提出的问题，但看不到教练的回答。',
  hi:n=>'你好 '+n+'！今天想练习哪个情境，或想拆解哪个反对意见？',
  setup:'教练正在设置中，请稍后再回来。',
  notset_admin:'尚未设置完成：请到「设置」加入教练指示。你仍可在此对话测试。',
- wa_btn:'在 WhatsApp 询问我的团队领袖',ask_leader:'这个问题请直接询问你的团队领袖。',
+ wa_btn:'在 WhatsApp 询问我的团队主管',ask_leader:'这个问题请直接询问你的团队主管。',
  wa_msg:(n,q)=>'你好，我是 '+n+'。我问了 HNW 教练：「'+q+'」，需要你的协助。',
  conn_h:'连接设置',conn_p:'在此粘贴 Google AI Studio 的 Gemini API 密钥。密钥只保存在服务器，之后不会再显示，也不会传给成员。密钥栏留空即保留已保存的密钥。',
- key_ph:'粘贴新的 Gemini API 密钥',wa_ph:'团队领袖的 WhatsApp 号码（国码开头，例如 60123456789）',
+ key_ph:'粘贴新的 Gemini API 密钥',wa_ph:'团队主管的 WhatsApp 号码（国码开头，例如 60123456789）',
  save_conn:'保存连接设置',clear_key:'移除已保存的密钥',saved:'已保存。',key_removed:'已移除密钥。',
  key_saved:l=>'Gemini 密钥已保存（结尾为 <b>'+l+'</b>）',key_file:'。此密钥来自服务器文件，无法在此更改。',
  key_none:'<b class="warn">尚未设置 Gemini 密钥。</b>加入之前，教练无法回答。',
@@ -226,12 +226,12 @@ zh:{
  uploading:'上传中…',added:'已添加',replaced:'已取代',failed:'失败',
  notset_banner:'尚未设置：保存教练指示之前，成员会看到「教练正在设置中」。你随时可在「教练对话」分页测试。',
  r7:'最近 7 天',r30:'最近 30 天',rall:'全部时间',
- t_q:'提问数',t_a:'使用人数',t_h:'转交领袖',
+ t_q:'提问数',t_a:'使用人数',t_h:'转交主管',
  nudge_h:'需要提醒',nudge_p:'7 天内没有向教练提问的成员。',nudge_none:'目前没有人需要提醒。',
  last_asked:w=>'上次提问 '+w,never_used:'从未使用',
  ppl_h:'成员',ppl_p:'点击名字查看提问。你只会看到问题，看不到教练的回答。',
  th_name:'姓名',th_q:'提问数',th_h:'转交',th_last:'最后活动',no_q:'尚无提问。',
- loading:'加载中…',to_leader:'已转交领袖',no_q_period:'此期间没有提问。',never:'从未',loc:'zh-CN'
+ loading:'加载中…',to_leader:'已转交主管',no_q_period:'此期间没有提问。',never:'从未',loc:'zh-CN'
 },
 en:{
  new_chat:'+ New chat',forget_me:'Forget me',confirm_new:'Start a new conversation? Earlier messages are put away and the coach starts the conversation fresh, but still remembers your learning points. Questions you already asked stay visible to your leaders.',confirm_forget:'Erase what the coach remembers about you and all your chat history? This cannot be undone. Questions you already asked stay visible to your leaders.',forgot:'Done.',

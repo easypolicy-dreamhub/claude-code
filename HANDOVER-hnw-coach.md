@@ -66,6 +66,9 @@ Against a fake Gemini and a stand-in for the members system (same shapes as the 
 - Your real header styling (`e3-toolkit.css` was never seen). The page was checked in a headless browser on a phone-sized screen, in Chinese and English, without that file.
 - Whether the host lets the reply finish after it is sent (the coaching-notes update runs after the reply).
 
+## Chinese wording chosen by the owner
+- "Leader" is **主管** (团队主管 for "team leader"), not 领袖. The Forget me button is **清除记忆** in Chinese (the English button still says "Forget me"). Apply the same words to any new Chinese text.
+
 ## Who sees what
 | Who | Chat | Usage | Settings |
 |---|---|---|---|

@@ -138,7 +138,7 @@ file_put_contents($mockLog, '');
 $syse = json_encode(mocklog()[0]['body']['system_instruction'] ?? [], JSON_UNESCAPED_UNICODE);
 ok($c === 200 && str_contains($syse, 'English version') && str_contains($syse, 'end drill') && str_contains($syse, 'TEST COACH'), 'English page: the coach replies in English, accepts "pause" / "end drill", and still follows the leader\'s instructions');
 [$c, $d] = req('dora', 'POST', 'chat', '', ['message' => 'BLOCKME again'], ['lang' => 'zh']);
-ok(str_contains($d['reply'] ?? '', '团队领袖'), 'Chinese page: fallback replies are in Chinese');
+ok(str_contains($d['reply'] ?? '', '团队主管'), 'Chinese page: fallback replies are in Chinese');
 [$c, $d] = req('dora', 'POST', 'chat', '', ['message' => 'FAIL429 x'], ['lang' => 'zh']);
 ok($c === 424 && str_contains($d['error'] ?? '', '教练'), 'Chinese page: error messages are in Chinese');
 [$c, $d] = req('dora', 'POST', 'chat', '', ['message' => str_repeat('x', 4001)], ['lang' => 'zh']);

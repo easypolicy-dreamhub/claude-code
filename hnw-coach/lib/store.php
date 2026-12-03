@@ -42,12 +42,12 @@ function coach_msg(string $key, array $args = []): string
         'rate_day'  => ['zh' => '你今天的消息已达上限，请明天再试。', 'en' => "You have reached today's message limit. Please try again tomorrow."],
         'busy'      => ['zh' => '教练现在很忙，请一分钟后再试。', 'en' => 'The coach is very busy right now. Please try again in a minute.'],
         'failed'    => ['zh' => '教练暂时无法回答，请再试一次。', 'en' => 'The coach could not answer just now. Please try again.'],
-        'blocked'   => ['zh' => '抱歉，这个问题我无法协助，请向你的团队领袖确认。', 'en' => "Sorry, I can't help with that one. Please check with your team leader."],
+        'blocked'   => ['zh' => '抱歉，这个问题我无法协助，请向你的团队主管确认。', 'en' => "Sorry, I can't help with that one. Please check with your team leader."],
         'noanswer'  => ['zh' => '抱歉，我想不出答案，请再问一次。', 'en' => 'Sorry, I could not come up with an answer. Please try asking again.'],
         'cut'       => ['zh' => '（这则回复被截断了，请输入「继续」。）', 'en' => '(This reply was cut short. Ask me to continue.)'],
-        'no_usage'  => ['zh' => '只有团队领袖和超级管理员可以查看。', 'en' => 'Only team leaders and the super admin can see this.'],
+        'no_usage'  => ['zh' => '只有团队主管和超级管理员可以查看。', 'en' => 'Only team leaders and the super admin can see this.'],
         'w_key'     => ['zh' => '尚未设置 Gemini API 密钥，教练暂时无法回答。请在下方「连接设置」加入。', 'en' => 'The Gemini API key is not set, so the coach cannot answer yet. Add it under Connection below.'],
-        'w_wa'      => ['zh' => '尚未设置团队领袖的 WhatsApp 号码，「询问领袖」按钮没有号码。请在下方「连接设置」加入。', 'en' => 'The leader\'s WhatsApp number is not set, so the "Ask my leader" button has no number. Add it under Connection below.'],
+        'w_wa'      => ['zh' => '尚未设置团队主管的 WhatsApp 号码，「询问主管」按钮没有号码。请在下方「连接设置」加入。', 'en' => 'The leader\'s WhatsApp number is not set, so the "Ask my leader" button has no number. Add it under Connection below.'],
     ];
     $t = $m[$key][coach_lang()] ?? $m[$key]['en'] ?? $key;
     return $args ? vsprintf($t, $args) : $t;
