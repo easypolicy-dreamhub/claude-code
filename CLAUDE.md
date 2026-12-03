@@ -5,6 +5,10 @@ These tools run on the owner's cPanel hosting, not from this repo. The owner upl
 ## Packaging a zip for upload (always)
 
 1. **Zip root = `public_html`.** Every file inside the zip carries its full path from `public_html`, for example `members/agency-report/index.html`. Never a flat zip, never a zip that only works from inside a tool's own folder.
+1b. **Two cases, decided by the zip builder `tools/make_zip.py` (always use it, never zip by hand):**
+   - Only `public_html` files: zip root is `public_html` (entries like `members/action-plan/index.html`). Upload into `public_html`.
+   - Any `private/` file included: zip root is the HOME folder (entries start `public_html/...` and `private/...`). Upload into the home folder, never into `public_html`. The script prints which one; copy that line into the message word for word.
+   - Before sending, read the printed contents and say which folder to upload into. Check the zip's first entry matches that folder.
 2. **One instruction, always the same:** upload the zip into `public_html`, tap **Extract**, check the destination says `/public_html`. The files then land in their own folders by themselves.
 3. **Back up first, every time:** before extracting, copy each file that will be overwritten to `<name>-backup.html` (or `.php`) in its folder. Say how to roll back.
 4. **Prove it before sending:** extract the zip into a fake `public_html` and list where each file landed. Confirm files that must not change (for example `photos.php`) are not in the zip. Say so in the message.
