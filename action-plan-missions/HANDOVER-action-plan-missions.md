@@ -70,3 +70,7 @@ Removed two greyed items from the "What <name> sees" preview only: the greyed "+
 
 ## Restore (2026-11-28)
 The owner's live `actionplan.php` and `index.html` had been replaced (in another chat) by an older version without coach, stages, badges, links or folder. All function names of the old files exist in this build, so the full build was shipped again: `e3-action-plan-restore-all_2026-11-28.zip` (private/lib/actionplan.php + public_html/members/action-plan/index.html). No SQL (phases 16 to 19 are in the database). Needs `rank_level()` and `nearest_leader()` in the live `private/lib/team.php`. Rollback: `actionplan-backup.php` and `index-backup.html`.
+
+## Badges on phones (2026-12-03)
+Page-only change (`public_html/members/action-plan/index.html`), CSS only. Badges now sit 3 per row on phones, the last row centred; from 560px wide they keep the old fixed size. Also kept the owner's live CSS tweaks (no dotted background, button weight 500, card shadow `0 4px 18px`). Whole file could not be diffed against the live paste; only those differences were found.
+Tested: JS syntax, both browser suites (35 + 38 pass), phone screenshots at 320/360/390/768 px (no sideways scroll). Not tested: on a real phone.
