@@ -81,5 +81,12 @@ Against a fake Gemini and a stand-in for the members system (same shapes as the 
 - `-latest` names are Google aliases and can move to a newer model without notice. If answers change in quality or style, check the model name first. Still to compare: answer quality of flash-lite against `gemini-flash-latest` on the coach's role-play and scorecard.
 - Still to do: first real chat answer through the page; billing before real members (free key: chats may be used by Google); tick HNW Coach for members; the leaders' Usage view (needs `private/lib/tree.php`).
 
+## Pending change 2 (approved by the owner, NOT built yet): rotating quick-start suggestions
+- Today the two chips under the chat box are fixed. Approved: **option B**, a list the super admin edits in Settings.
+- Settings gets a box "Quick-start suggestions", one per line, written `中文 | English` (a line without `|` is used in both languages). Saved server-side (settings.json or its own file in the private data folder), super admin only.
+- The page shows **3 random suggestions** each time it opens, in the chosen language, and a small refresh control shows 3 new ones. If the box is empty the page falls back to the built-in list (the same 30 lines).
+- Draft first list: `hnw-coach/starter-suggestions.txt` (30 lines, drafted from the six PDFs: 14 industry objections from the 20-industry guide, 6 theme questions from the investor / legacy / property / mindset documents, 10 role-play starters). The owner has to approve or edit the list before it is built in. Not part of the zip.
+- Tests to add: only the super admin can save the list; a member gets 3 suggestions per load from it; empty list falls back to the built-in one; a line without `|` appears in both languages; nothing in the list is sent to Google.
+
 ## Roll back
 Only `members/apps.js` is overwritten: copy `apps-backup.js` back over it. To remove the tool: delete `public_html/members/hnw-coach/`. Chats and PDFs stay in `e3-hnw-coach/` until you delete that folder.
