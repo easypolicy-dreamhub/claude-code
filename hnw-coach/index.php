@@ -161,13 +161,18 @@ td button.link{background:none;border:0;color:var(--ink);font:inherit;text-decor
       <button class="pill" data-r="30" data-i="r30"></button>
       <button class="pill" data-r="all" data-i="rall"></button>
     </div>
+    <div class="pills hide" id="scope-pills">
+      <button class="pill on" data-s="team" data-i="scope_team"></button>
+      <button class="pill" data-s="all" data-i="scope_all"></button>
+    </div>
     <p class="sub" id="usage-scope"></p>
     <div class="tiles" id="tiles"></div>
-    <h2 data-i="nudge_h"></h2>
-    <p class="sub" data-i="nudge_p"></p>
-    <div class="list" id="nudge" style="margin-bottom:20px"></div>
     <h2 data-i="ppl_h"></h2>
     <p class="sub" data-i="ppl_p"></p>
+    <div class="pills" id="people-filter">
+      <button class="pill on" data-f="all" data-i="f_all"></button>
+      <button class="pill" data-f="idle" data-i="f_idle"></button>
+    </div>
     <div style="overflow-x:auto"><table id="people"></table></div>
     <div id="person" class="hide" style="margin-top:16px"></div>
   </section>
@@ -178,6 +183,7 @@ td button.link{background:none;border:0;color:var(--ink);font:inherit;text-decor
 (function(){
 const T={
 zh:{
+ scope_team:'我的团队',scope_all:'所有人',scope_note_team:'显示你自己和你下线的人。',scope_note_all:'显示所有可以使用教练的人。',f_all:'全部',f_idle:'7 天内没提问',th_nudge:'提醒',nudge_btn:'提醒',nudge_msg:n=>'你好 '+n+'，HNW 教练已经上线了，可以练习应对高资产客户的话术。有空试试看，卡住的地方随时找我。',never_asked:'从未提问',
  models_rec:'推荐模型',models_close:'关闭',models_all:n=>'显示其余 '+n+' 个模型',models_less:'收起其余模型',cur_line:m=>'目前使用：'+m,cur_note:'Google 的列表没有显示这个名称（别名常常不在列表中）。只要「测试连接」通过，就说明它可用。',kind_lite:'最快、最省（推荐）',kind_flash:'均衡',kind_pro:'最强，但较慢、较贵',models_hide:'收起模型列表',
  models_btn:'显示可用模型',models_loading:'正在向 Google 查询…',models_none:'没有找到可用的聊天模型。',use_model:'使用',cur_tag:'（目前使用）',models_hint:'点「使用」会把名称填进上面的模型框，然后请点「保存连接设置」。',
  slow:'教练回复花了太长时间，请稍后刷新页面查看，或再试一次。',
@@ -225,6 +231,7 @@ zh:{
  loading:'加载中…',to_leader:'已转交领袖',no_q_period:'此期间没有提问。',never:'从未',loc:'zh-CN'
 },
 en:{
+ scope_team:'My team',scope_all:'Everyone',scope_note_team:'Showing you and the people below you.',scope_note_all:'Showing everyone who can use the coach.',f_all:'All',f_idle:'Not active in 7 days',th_nudge:'Nudge',nudge_btn:'Nudge',nudge_msg:n=>'Hi '+n+', the HNW Coach is ready. Try it to practise your high-net-worth client conversations. Tell me if you get stuck.',never_asked:'never asked',
  models_rec:'Recommended models',models_close:'Close',models_all:n=>'Show the other '+n+' models',models_less:'Hide the other models',cur_line:m=>'Currently using: '+m,cur_note:'Google\'s list does not show this name (aliases are often missing from it). If Test connection passes, it works.',kind_lite:'Fastest and cheapest (recommended)',kind_flash:'Balanced',kind_pro:'Strongest, but slower and costlier',models_hide:'Hide the model list',
  models_btn:'Show available models',models_loading:'Asking Google…',models_none:'No chat models were found.',use_model:'Use',cur_tag:' (current)',models_hint:'Tap Use to fill the model box above, then tap Save connection.',
  slow:'The coach is taking too long. Refresh the page later to see the reply, or try again.',
@@ -544,21 +551,38 @@ let range='7';
 document.querySelectorAll('#ranges .pill').forEach(b=>b.addEventListener('click',()=>{
   range=b.dataset.r;document.querySelectorAll('#ranges .pill').forEach(x=>x.classList.toggle('on',x===b));loadUsage();
 }));
+let usageView='team',peopleFilter='all',lastUsage=null;
+document.querySelectorAll('#scope-pills .pill').forEach(b=>b.addEventListener('click',()=>{
+  usageView=b.dataset.s;document.querySelectorAll('#scope-pills .pill').forEach(x=>x.classList.toggle('on',x===b));loadUsage();
+}));
+document.querySelectorAll('#people-filter .pill').forEach(b=>b.addEventListener('click',()=>{
+  peopleFilter=b.dataset.f;document.querySelectorAll('#people-filter .pill').forEach(x=>x.classList.toggle('on',x===b));renderPeople();
+}));
+const scopeQ=()=>ME.is_admin?'&scope='+usageView:'';
+function renderPeople(){
+  if(!lastUsage)return;
+  const weekAgo=Date.now()/1000-7*86400;
+  const rows=lastUsage.people.filter(p=>peopleFilter==='all'||p.last_active<weekAgo);
+  $('#people').innerHTML='<tr><th>'+esc(t('th_name'))+'</th><th>'+esc(t('th_q'))+'</th><th>'+esc(t('th_h'))+'</th><th>'+esc(t('th_last'))+'</th><th></th></tr>'
+    +(rows.length?rows.map(p=>'<tr><td><button class="link" data-m="'+p.mid+'" data-n="'+esc(p.name)+'">'+esc(p.name)+'</button></td><td>'+p.questions+'</td><td>'+p.handoffs+'</td><td>'+esc(p.last_active?when(p.last_active):t('never_asked'))+'</td><td>'+(p.self?'':'<button class="btn ghost small" data-nudge="'+esc(p.name)+'">'+esc(t('nudge_btn'))+'</button>')+'</td></tr>').join(''):'<tr><td colspan="5">'+esc(peopleFilter==='all'?t('no_q'):t('nudge_none'))+'</td></tr>');
+}
 async function loadUsage(){
   $('#person').classList.add('hide');
-  $('#usage-scope').textContent=ME.is_admin?'':t('team_only');
-  let u;try{u=await api('usage',{query:'&range='+range})}catch(e){$('#tiles').innerHTML='<div class="banner bad">'+esc(e.message)+'</div>';return}
+  $('#scope-pills').classList.toggle('hide',!ME.is_admin);
+  $('#usage-scope').textContent=ME.is_admin?t(usageView==='team'?'scope_note_team':'scope_note_all'):t('team_only');
+  let u;try{u=await api('usage',{query:'&range='+range+scopeQ()})}catch(e){$('#tiles').innerHTML='<div class="banner bad">'+esc(e.message)+'</div>';return}
+  lastUsage=u;
   const tl=u.tiles;
   $('#tiles').innerHTML=[[t('t_q'),tl.questions],[t('t_a'),tl.agents_using],[t('t_h'),tl.handoffs]].map(x=>'<div class="tile"><b>'+x[1]+'</b><span>'+esc(x[0])+'</span></div>').join('');
-  $('#nudge').innerHTML=u.needs_nudge.length?u.needs_nudge.map(p=>'<div class="item"><div class="grow">'+esc(p.name)+'</div><small>'+esc(p.last_active?t('last_asked',when(p.last_active)):t('never_used'))+'</small></div>').join(''):'<div class="item">'+esc(t('nudge_none'))+'</div>';
-  $('#people').innerHTML='<tr><th>'+esc(t('th_name'))+'</th><th>'+esc(t('th_q'))+'</th><th>'+esc(t('th_h'))+'</th><th>'+esc(t('th_last'))+'</th></tr>'
-    +(u.people.length?u.people.map(p=>'<tr><td><button class="link" data-m="'+p.mid+'" data-n="'+esc(p.name)+'">'+esc(p.name)+'</button></td><td>'+p.questions+'</td><td>'+p.handoffs+'</td><td>'+esc(when(p.last_active))+'</td></tr>').join(''):'<tr><td colspan="4">'+esc(t('no_q'))+'</td></tr>');
+  renderPeople();
 }
 $('#people').addEventListener('click',async e=>{
+  const nm=e.target.dataset.nudge;
+  if(nm){window.open('https://wa.me/?text='+encodeURIComponent(t('nudge_msg',nm)),'_blank','noopener');return} // opens WhatsApp with the message typed; you choose the chat and tap send
   const m=e.target.dataset.m;if(!m)return;
   const box=$('#person');box.classList.remove('hide');box.innerHTML=esc(t('loading'));
   try{
-    const d=await api('usage_member',{query:'&m='+m+'&range='+range});
+    const d=await api('usage_member',{query:'&m='+m+'&range='+range+scopeQ()});
     box.innerHTML='<h2>'+esc(e.target.dataset.n)+'</h2>'+(d.questions.length?d.questions.map(q=>'<div class="q">'+esc(q.q)+'<br><small>'+esc(when(q.ts))+(q.handoff?' · <b class="warn">'+esc(t('to_leader'))+'</b>':'')+'</small></div>').join(''):'<p class="sub">'+esc(t('no_q_period'))+'</p>');
   }catch(err){box.innerHTML='<div class="banner bad">'+esc(err.message)+'</div>'}
 });

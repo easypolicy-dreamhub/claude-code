@@ -295,13 +295,22 @@ switch ($action) {
     case 'usage_member':
         // The super admin sees everyone; a leader sees themselves and the people below them in the team; anyone else is refused.
         // Questions only, never the coach's answers.
-        $scope = coach_usage_scope($member);
+        // The super admin chooses 'team' (self + everyone below) or 'all' (the default for the API); everyone else is always limited to their team.
+        $view = ($_GET['scope'] ?? 'all') === 'team' ? 'team' : 'all';
+        $scope = coach_usage_scope($member, $view);
         if ($scope === false) {
             coach_fail(403, coach_msg('no_usage'));
         }
         $range = in_array($_GET['range'] ?? '7', ['7', '30', 'all'], true) ? (string) $_GET['range'] : '7';
         if ($action === 'usage') {
-            $out(coach_usage_summary($range, $scope));
+            $sum = coach_usage_summary($range, $scope);
+            $me = coach_mid($member['id']);
+            foreach ($sum['people'] as &$pp) {
+                $pp['self'] = $pp['mid'] === $me; // the page does not offer to nudge yourself
+            }
+            unset($pp);
+            $sum['scope'] = $scope === null ? 'all' : 'team';
+            $out($sum);
         }
         $mid = (string) ($_GET['m'] ?? '');
         if (!preg_match('/^[a-f0-9]{32}$/', $mid)) {

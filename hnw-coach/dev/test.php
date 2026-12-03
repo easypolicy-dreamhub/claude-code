@@ -273,6 +273,22 @@ foreach (['settings' => ['GET', ''], 'save_settings' => ['POST', 'x']] as $a => 
 ok(in_array('Erin', $bn) && in_array('Carol', $bn) && in_array('Team Admin', $bn), 'the super admin sees everyone, including people who have the tool but never asked', json_encode($bn));
 [$c, $d] = req('notool', 'GET', 'usage', '&range=all'); ok($c === 403, 'someone without the tool cannot see Usage');
 
+echo "\n== Super admin: Everyone / My team, and the nudge list ==\n";
+[$c, $d] = req('boss', 'GET', 'usage', '&range=all&scope=team'); $n = array_column($d['people'] ?? [], 'name');
+ok($c === 200 && ($d['scope'] ?? '') === 'team' && in_array('Carol', $n) && in_array('Alan', $n) && in_array('Dora', $n) && !in_array('Erin', $n) && !in_array('Team Admin', $n), 'super admin on "My team" sees self and people below, not other teams', json_encode($n));
+[$c, $d] = req('boss', 'GET', 'usage', '&range=all&scope=all'); $n = array_column($d['people'] ?? [], 'name');
+ok(($d['scope'] ?? '') === 'all' && in_array('Erin', $n) && in_array('Team Admin', $n) && in_array('Carol', $n), 'super admin on "Everyone" sees every team', json_encode($n));
+[$c, $d] = req('carol', 'GET', 'usage', '&range=all&scope=all'); $n = array_column($d['people'] ?? [], 'name');
+ok(!in_array('Erin', $n) && ($d['scope'] ?? '') === 'team', 'a leader cannot widen the view by asking for scope=all');
+[$c, $d] = req('carol', 'GET', 'usage', '&range=all'); $self = array_values(array_filter($d['people'] ?? [], fn($p) => !empty($p['self'])));
+ok(count($self) === 1 && $self[0]['name'] === 'Carol', 'each person\'s own row is marked, so the page does not offer to nudge yourself');
+[$c, $d] = req('boss', 'GET', 'usage', '&range=all&scope=all'); $never = array_values(array_filter($d['people'] ?? [], fn($p) => (int) $p['last_active'] === 0));
+ok(in_array('Team Admin', array_column($never, 'name')), 'people who never asked come back with last_active 0, which the page shows as "never asked" and filters as idle');
+req('teamadmin', 'POST', 'chat', '', ['message' => 'question from another team']);
+$otherM = substr(hash('sha256', '15'), 0, 32); // Team Admin (id 15) sits in a different team from the boss
+[$c, $d] = req('boss', 'GET', 'usage_member', '&range=all&scope=team&m=' . $otherM); ok($c === 200 && ($d['questions'] ?? ['x']) === [], 'on "My team" the super admin does not get questions from other teams');
+[$c, $d] = req('boss', 'GET', 'usage_member', '&range=all&scope=all&m=' . $otherM); ok($c === 200 && count($d['questions'] ?? []) === 1, 'on "Everyone" the super admin can read them');
+
 echo "\n== Quick-start suggestions ==\n";
 [$c, $d] = req('alan', 'GET', 'me'); $sg = $d['suggestions'] ?? [];
 ok($c === 200 && count($sg) === 30 && !array_filter($sg, fn($x) => $x['zh'] === '' || $x['en'] === ''), 'members get the built-in 30 suggestions, each in both languages');

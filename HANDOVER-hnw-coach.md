@@ -55,7 +55,7 @@ Built from the earlier `ai-coach/` (which uses Claude); `ai-coach/` is untouched
 5. Sign in as super admin, open `/members/hnw-coach/`, Settings: paste the key and the WhatsApp number under Connection and Save; paste `starter-instructions.txt` under Coach instructions and Save; upload the six PDFs; test in Chat.
 7. Optional, later: in `private/lib/tools.php` the `hnw-coach` line still says "Opens in Gemini" and `link_only`. That only affects the label in Members & Access.
 
-## Tested (local, `hnw-coach/dev/run-tests.sh`, 157 checks)
+## Tested (local, `hnw-coach/dev/run-tests.sh`, 164 checks)
 Against a fake Gemini and a stand-in for the members system (same shapes as the real `boot_member_request`, `boot_member_page`, `can_use_tool`, member row): sign-in, tool ticks, unknown/inactive members, admin actions refused for members and team admins, writes refused without the header / JSON / same origin, 5-version history and restore, same-name replace, bad PDFs refused, per-member privacy, questions-only usage, request shape sent to Gemini, safety block, cut-off reply, hourly and daily limits, key and WhatsApp number read from the optional settings file with no constants, key pasted in Settings > Connection (admin only, never echoed back, owner-only file outside the web folder, coach answers with it, can be removed), API key never in page or responses, data folder must be outside the web folder, standard no-access page, tool-tab.js line present. The six real PDFs were accepted by the upload code (23 pages, 0.86 MB).
 
 ## NOT tested
@@ -75,6 +75,8 @@ Against a fake Gemini and a stand-in for the members system (same shapes as the 
 | Super admin (`is_admin` and active) | their own | everyone, including people who have the tool but never asked | yes |
 - Usage shows names, counts, last activity, questions, and which were handed to the leader. **Never the coach's answers**, for anyone (they stay in each member's own chat file on the server).
 - Team = `downline_ids()` from `private/lib/tree.php` over `load_member_map()`; only active members count. The roster for "people who never asked" = active team members who have HNW Coach ticked (`tool_access`) or are super admins. If the tree cannot be read, a leader gets nothing (fails closed). `me` returns `can_usage` so the page knows whether to show the Usage tab.
+- **Super admin switch:** Usage has **My team / Everyone** pills (admin only, default My team). `scope=team` limits the API answer to the admin's own downline (plus self); `scope=all` (the API default, used by the tests) shows everyone. A leader who sends `scope=all` is ignored: leaders always get their team.
+- **People table:** the old separate "Needs a nudge" list is gone. Above the table, **All / Not active in 7 days** filters the rows (never asked counts as idle and shows "never asked"). Each row has a **Nudge** button (not on your own row, `people[].self`): it opens `https://wa.me/?text=<message>` so WhatsApp opens with the message typed and the leader picks the chat and taps send. No phone numbers are used or stored. Message (zh / en) is in the page dictionary (`nudge_msg`); the leader can edit it in WhatsApp before sending.
 - The note under the chat box tells members that the leaders above them in their team and the super admin can see the questions they ask, but not the coach's answers (both languages).
 
 ## Quick-start suggestions

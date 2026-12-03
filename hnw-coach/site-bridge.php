@@ -131,17 +131,12 @@ function coach_ticked_ids(PDO $pdo): array
 }
 
 /**
- * Who may open Usage, and whose questions they may see (the same idea as the Team Activity page: you see yourself
- * and everyone below you in the upline chain, nothing else).
- *   null          = the super admin: everyone
- *   array         = a leader: ['mids' => hashed ids of self + active team, 'roster' => [['id','name'], ...]]
- *   false         = nobody under them (or the team tree cannot be read): no Usage tab. Fails closed.
+ * The member plus everyone below them in the upline chain (active people only), as hashed ids for the usage log
+ * and a roster of team members who may use the coach (so people who never asked can still be listed).
+ * Returns false if the tree cannot be read, or if there is nobody below them and $allowEmpty is false.
  */
-function coach_usage_scope(array $member)
+function coach_team_scope(array $member, bool $allowEmpty)
 {
-    if (coach_is_super_admin($member)) {
-        return null;
-    }
     $ctx = $GLOBALS['coach_ctx'] ?? null;
     if (!$ctx || !($ctx['pdo'] ?? null) instanceof PDO || !coach_load_tree()) {
         return false;
@@ -153,15 +148,15 @@ function coach_usage_scope(array $member)
             return false;
         }
         $team = array_values(array_filter(downline_ids($map, $id), fn($i) => !empty($map[$i]['is_active'])));
-        if (!$team) {
+        if (!$team && !$allowEmpty) {
             return false;
         }
         $ticked = array_flip(coach_ticked_ids($ctx['pdo']));
-        $mids = [];
+        $mids = [coach_mid((string) $id)];
         $roster = [];
-        foreach (array_merge([$id], $team) as $i) {
+        foreach ($team as $i) {
             $mids[] = coach_mid((string) $i);
-            if ($i !== $id && (isset($ticked[$i]) || !empty($map[$i]['is_admin']))) {
+            if (isset($ticked[$i]) || !empty($map[$i]['is_admin'])) {
                 $roster[] = ['id' => $i, 'name' => (string) $map[$i]['name']];
             }
         }
@@ -170,6 +165,22 @@ function coach_usage_scope(array $member)
         error_log('hnw-coach team scope: ' . $e->getMessage());
         return false;
     }
+}
+
+/**
+ * Who may open Usage, and whose questions they may see (the same idea as the Team Activity page: you see yourself
+ * and everyone below you in the upline chain, nothing else).
+ *   null          = the super admin viewing everyone
+ *   array         = a leader, or the super admin on "My team": ['mids' => ..., 'roster' => ...]
+ *   false         = nobody under them (or the team tree cannot be read): no Usage. Fails closed.
+ * $adminView is 'all' or 'team' and only matters for the super admin.
+ */
+function coach_usage_scope(array $member, string $adminView = 'all')
+{
+    if (coach_is_super_admin($member)) {
+        return $adminView === 'team' ? coach_team_scope($member, true) : null;
+    }
+    return coach_team_scope($member, false);
 }
 
 /** For the super admin's Usage: everyone who may use the coach, so people who never asked still show up. */
