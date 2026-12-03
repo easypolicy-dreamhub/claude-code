@@ -54,6 +54,7 @@ h2{font:600 18px/1.2 Poppins,"DM Sans",sans-serif;margin:0 0 4px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .chip{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;min-height:40px;text-align:left}
 .txt{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font:inherit;background:#fff;color:var(--ink);margin:6px 0}
+.chip.more{background:#fff;font-weight:500}
 .note{color:var(--muted);font-size:13px;margin:10px 0 0}
 /* settings + usage */
 textarea.big{width:100%;min-height:260px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font:inherit;font-size:15px;background:#fff;color:var(--ink);resize:vertical}
@@ -102,17 +103,14 @@ td button.link{background:none;border:0;color:var(--ink);font:inherit;text-decor
 <div class="card">
   <div class="tabs hide" id="tabs">
     <button class="tab on" data-tab="chat" data-i="tab_chat"></button>
-    <button class="tab" data-tab="settings" data-i="tab_settings"></button>
-    <button class="tab" data-tab="usage" data-i="tab_usage"></button>
+    <button class="tab" id="tab-settings" data-tab="settings" data-i="tab_settings"></button>
+    <button class="tab hide" id="tab-usage" data-tab="usage" data-i="tab_usage"></button>
   </div>
 
   <section class="panel on" id="p-chat">
     <div id="chat-banner"></div>
     <div id="log" aria-live="polite"></div>
-    <div class="chips" id="chips">
-      <button type="button" class="chip" id="chip1"></button>
-      <button type="button" class="chip" id="chip2"></button>
-    </div>
+    <div class="chips" id="chips"></div>
     <form id="form" autocomplete="off">
       <textarea id="msg" rows="1" data-ip="ph_msg" maxlength="4000"></textarea>
       <button class="btn" id="send" type="submit" data-i="send"></button>
@@ -143,6 +141,12 @@ td button.link{background:none;border:0;color:var(--ink);font:inherit;text-decor
     <p class="sub" id="ver-sub"></p>
     <div class="list" id="versions"></div>
 
+    <h2 style="margin-top:26px" data-i="sugg_h"></h2>
+    <p class="sub" data-i="sugg_p"></p>
+    <textarea class="big" id="sugg" style="min-height:200px" spellcheck="false"></textarea>
+    <div class="row"><button class="btn" id="save-sugg" data-i="save_sugg"></button><button class="link-btn" id="reset-sugg" type="button" data-i="reset_sugg"></button><span id="sugg-msg" class="sub" style="margin:0"></span></div>
+    <p class="note" id="sugg-count"></p>
+
     <h2 style="margin-top:26px" data-i="kb_h"></h2>
     <p class="sub" data-i="kb_p"></p>
     <div class="drop" id="drop"><span data-i="drop"></span><input type="file" id="file" accept="application/pdf,.pdf" multiple hidden></div>
@@ -157,6 +161,7 @@ td button.link{background:none;border:0;color:var(--ink);font:inherit;text-decor
       <button class="pill" data-r="30" data-i="r30"></button>
       <button class="pill" data-r="all" data-i="rall"></button>
     </div>
+    <p class="sub" id="usage-scope"></p>
     <div class="tiles" id="tiles"></div>
     <h2 data-i="nudge_h"></h2>
     <p class="sub" data-i="nudge_p"></p>
@@ -182,8 +187,10 @@ zh:{
  sub:'实战教练 · 拆解反对意见、优化话术、客户演练',lang_btn:'English',
  tab_chat:'教练对话',tab_settings:'设置',tab_usage:'使用情况',
  ph_msg:'输入你的问题…',send:'发送',typing:'教练输入中…',
- chip1:'客户说保险不如投资，怎么回？',chip2:'我想演练 A 型创一代，难度 2',
- note:'演练中输入「暂停」取得提示，输入「结束演练」取得评分卡。⚠️ 请勿输入真实客户姓名或个资。你的对话只有你自己看得到；团队领袖能看到你提出的问题，但看不到教练的回答。',
+ more_ideas:'换一批',team_only:'这里只显示你自己和你团队的情况，而且只有问题，没有教练的回答。',
+ sugg_h:'快速开始建议',sugg_p:'聊天框下面显示的建议问题。每行一条，写成「中文 | English」；只写一种语言的话，两种语言都会显示它。页面每次随机显示 3 条，点「换一批」看另外 3 条。',
+ save_sugg:'保存建议',reset_sugg:'恢复内置建议',sugg_saved:'已保存。',sugg_reset_done:'已恢复内置建议。',confirm_reset_sugg:'要放弃你的修改，恢复内置的建议吗？',sugg_custom:'目前使用你自己的列表。',sugg_builtin:'目前显示的是内置列表，保存后会变成你自己的列表。',sugg_n:n=>'共 '+n+' 条。',
+ note:'演练中输入「暂停」取得提示，输入「结束演练」取得评分卡。⚠️ 请勿输入真实客户姓名或个资。你的对话只有你自己看得到。你上线的领袖和超级管理员能看到你提出的问题，但看不到教练的回答。',
  hi:n=>'你好 '+n+'！今天想练习哪个情境，或想拆解哪个反对意见？',
  setup:'教练正在设置中，请稍后再回来。',
  notset_admin:'尚未设置完成：请到「设置」加入教练指示。你仍可在此对话测试。',
@@ -227,8 +234,10 @@ en:{
  sub:'Objection handling, better scripts, client role-play',lang_btn:'简体中文',
  tab_chat:'Chat',tab_settings:'Settings',tab_usage:'Usage',
  ph_msg:'Type your question…',send:'Send',typing:'Coach is typing…',
- chip1:'A client says insurance is worse than investing. How do I reply?',chip2:'I want to practise with a type A founder, difficulty 2',
- note:'During a role-play, type "pause" for a hint and "end drill" for the scorecard. ⚠️ Do not enter real client names or personal data. Your chats are private to you. Your team leader can see the questions you ask, but not the coach\'s answers.',
+ more_ideas:'More ideas',team_only:'This shows you and your team only, and only the questions, never the coach\'s answers.',
+ sugg_h:'Quick-start suggestions',sugg_p:'The suggested questions under the chat box. One per line, written as "中文 | English"; a line in one language only is shown in both. The page shows 3 at random each time, and "More ideas" shows another 3.',
+ save_sugg:'Save suggestions',reset_sugg:'Restore the built-in suggestions',sugg_saved:'Saved.',sugg_reset_done:'Built-in suggestions restored.',confirm_reset_sugg:'Throw away your changes and restore the built-in suggestions?',sugg_custom:'Using your own list.',sugg_builtin:'Showing the built-in list. Saving makes it your own.',sugg_n:n=>n+' lines.',
+ note:'During a role-play, type "pause" for a hint and "end drill" for the scorecard. ⚠️ Do not enter real client names or personal data. Your chats are private to you. The leaders above you in your team and the super admin can see the questions you ask, but not the coach\'s answers.',
  hi:n=>'Hi '+n+'! Which scenario would you like to practise today, or which objection should we break down?',
  setup:'The coach is being set up. Check back soon.',
  notset_admin:'Not set up yet: add instructions in Settings. You can still chat here to test.',
@@ -286,8 +295,7 @@ function applyLang(){
   document.querySelectorAll('[data-i]').forEach(e=>{e.textContent=t(e.dataset.i)});
   document.querySelectorAll('[data-ip]').forEach(e=>{e.placeholder=t(e.dataset.ip)});
   $('#lang').textContent=t('lang_btn');
-  $('#chip1').textContent=$('#chip1').dataset.t=t('chip1');
-  $('#chip2').textContent=$('#chip2').dataset.t=t('chip2');
+  renderChips();
 }
 $('#lang').addEventListener('click',async()=>{
   LANG=LANG==='zh'?'en':'zh';try{localStorage.setItem('hnwlang',LANG)}catch(e){}
@@ -368,7 +376,27 @@ $('#msg').addEventListener('keydown',e=>{
   if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();$('#form').requestSubmit()}
 });
 $('#msg').addEventListener('input',e=>{e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,160)+'px'});
-document.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>{const ta=$('#msg');ta.value=c.dataset.t;ta.focus()}));
+/* ---- quick-start suggestions: 3 at a time, in random order, from the list the super admin keeps in Settings ---- */
+let sugOrder=[],sugAt=0;
+function shuffleSug(){
+  sugOrder=(ME.suggestions||[]).map((_,i)=>i);
+  for(let i=sugOrder.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[sugOrder[i],sugOrder[j]]=[sugOrder[j],sugOrder[i]]}
+  sugAt=0;
+}
+function renderChips(){
+  const box=$('#chips');if(!box)return;
+  const list=ME.suggestions||[];
+  if(!list.length){box.innerHTML='';return}
+  if(sugOrder.length!==list.length)shuffleSug();
+  const shown=[];for(let k=0;k<Math.min(3,list.length);k++)shown.push(list[sugOrder[(sugAt+k)%list.length]]);
+  box.innerHTML=shown.map(x=>'<button type="button" class="chip" data-t="'+esc(x[LANG])+'">'+esc(x[LANG])+'</button>').join('')
+    +(list.length>3?'<button type="button" class="chip more" id="chip-more">↻ '+esc(t('more_ideas'))+'</button>':'');
+}
+$('#chips').addEventListener('click',e=>{
+  const c=e.target.closest('.chip');if(!c)return;
+  if(c.id==='chip-more'){sugAt=(sugAt+3)%Math.max(1,(ME.suggestions||[]).length);renderChips();return}
+  const ta=$('#msg');ta.value=c.dataset.t;ta.focus();
+});
 
 /* ---- tabs ---- */
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
@@ -390,8 +418,26 @@ async function loadSettings(){
     '<div class="item"><div class="grow"><b>'+esc(t('ver',v.version))+'</b>'+(i===0?esc(t('cur')):'')+(v.restored_from?esc(t('rest_from',v.restored_from)):'')+'<small>'+esc(when(v.saved_at))+' · '+esc(v.saved_by)+'</small><small>'+esc(v.preview)+'</small></div>'
     +(i===0?'':'<button class="btn ghost small" data-restore="'+v.version+'">'+esc(t('restore'))+'</button>')+'</div>').join(''):'<div class="item">'+esc(t('none_saved'))+'</div>';
   renderConn(s.connection);
+  renderSugg(s.suggestions);
   renderKb(s);
 }
+function renderSugg(g){
+  if(document.activeElement!==$('#sugg'))$('#sugg').value=g.text;
+  $('#sugg-count').textContent=(g.custom?t('sugg_custom'):t('sugg_builtin'))+' '+t('sugg_n',g.text.split('\n').filter(x=>x.trim()).length);
+}
+$('#save-sugg').addEventListener('click',async()=>{
+  const b=$('#save-sugg');b.disabled=true;
+  try{const r=await api('save_suggestions',{method:'POST',json:{text:$('#sugg').value}});renderSugg(r.suggestions);
+    ME=await api('me');sugOrder=[];renderChips();$('#sugg-msg').textContent=t('saved')}
+  catch(e){$('#sugg-msg').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}
+  b.disabled=false;
+});
+$('#reset-sugg').addEventListener('click',async()=>{
+  if(!confirm(t('confirm_reset_sugg')))return;
+  try{const r=await api('save_suggestions',{method:'POST',json:{text:''}});$('#sugg').value='';renderSugg(r.suggestions);$('#sugg').value=r.suggestions.text;
+    ME=await api('me');sugOrder=[];renderChips();$('#sugg-msg').textContent=t('sugg_reset_done')}
+  catch(e){$('#sugg-msg').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}
+});
 function renderConn(c){
   $('#conn-status').innerHTML=c.key_set?(t('key_saved',esc(c.key_last4))+(c.key_from_server_file?esc(t('key_file')):'')):t('key_none');
   if(document.activeElement!==$('#wa'))$('#wa').value=c.whatsapp||'';
@@ -500,6 +546,7 @@ document.querySelectorAll('#ranges .pill').forEach(b=>b.addEventListener('click'
 }));
 async function loadUsage(){
   $('#person').classList.add('hide');
+  $('#usage-scope').textContent=ME.is_admin?'':t('team_only');
   let u;try{u=await api('usage',{query:'&range='+range})}catch(e){$('#tiles').innerHTML='<div class="banner bad">'+esc(e.message)+'</div>';return}
   const tl=u.tiles;
   $('#tiles').innerHTML=[[t('t_q'),tl.questions],[t('t_a'),tl.agents_using],[t('t_h'),tl.handoffs]].map(x=>'<div class="tile"><b>'+x[1]+'</b><span>'+esc(x[0])+'</span></div>').join('');
@@ -520,7 +567,10 @@ $('#people').addEventListener('click',async e=>{
 (async()=>{
   applyLang();
   try{ME=await api('me')}catch(e){addErr(e.message);setBusy(true);return}
-  if(ME.is_admin)$('#tabs').classList.remove('hide');
+  shuffleSug();renderChips(); // the suggestion list arrives with 'me'
+  if(ME.is_admin||ME.can_usage)$('#tabs').classList.remove('hide');
+  $('#tab-settings').classList.toggle('hide',!ME.is_admin);
+  $('#tab-usage').classList.toggle('hide',!(ME.is_admin||ME.can_usage));
   renderBanner();
   if(!ME.ready&&!ME.is_admin)setBusy(true);
   try{await loadChat()}catch(e){addErr(e.message)}

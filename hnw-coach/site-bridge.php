@@ -82,6 +82,7 @@ function coach_boot(): array
         'id' => $id, // memory is keyed by the signed-in member's id, never by anything the browser sends
         'name' => $name !== '' ? $name : (string) strstr($email, '@', true),
         'raw' => $m,
+        'pdo' => $pdo,
     ];
 }
 
@@ -103,10 +104,94 @@ function coach_require_super_admin(array $member): void
     }
 }
 
-/** Optional: list every member as [['id'=>..., 'name'=>...], ...] so the Usage tab can show people who never used the coach. */
+/** Loads the team-tree helpers (load_member_map, downline_ids) from private/lib/tree.php, once. */
+function coach_load_tree(): bool
+{
+    if (function_exists('load_member_map') && function_exists('downline_ids')) {
+        return true;
+    }
+    $private = defined('HNWCOACH_PRIVATE_DIR') ? HNWCOACH_PRIVATE_DIR : dirname(__DIR__, 3) . '/private';
+    if (is_file($private . '/lib/tree.php')) {
+        require_once $private . '/lib/tree.php';
+    }
+    return function_exists('load_member_map') && function_exists('downline_ids');
+}
+
+/** Ids of members who have HNW Coach ticked in Members & Access (the super admin always has it). */
+function coach_ticked_ids(PDO $pdo): array
+{
+    try {
+        $st = $pdo->prepare('SELECT member_id FROM tool_access WHERE tool_key = ?');
+        $st->execute([HNWCOACH_TOOL_KEY]);
+        return array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN));
+    } catch (Throwable $e) {
+        error_log('hnw-coach ticked ids: ' . $e->getMessage());
+        return [];
+    }
+}
+
+/**
+ * Who may open Usage, and whose questions they may see (the same idea as the Team Activity page: you see yourself
+ * and everyone below you in the upline chain, nothing else).
+ *   null          = the super admin: everyone
+ *   array         = a leader: ['mids' => hashed ids of self + active team, 'roster' => [['id','name'], ...]]
+ *   false         = nobody under them (or the team tree cannot be read): no Usage tab. Fails closed.
+ */
+function coach_usage_scope(array $member)
+{
+    if (coach_is_super_admin($member)) {
+        return null;
+    }
+    $ctx = $GLOBALS['coach_ctx'] ?? null;
+    if (!$ctx || !($ctx['pdo'] ?? null) instanceof PDO || !coach_load_tree()) {
+        return false;
+    }
+    try {
+        $map = load_member_map($ctx['pdo']);
+        $id = (int) $member['id'];
+        if (!isset($map[$id])) {
+            return false;
+        }
+        $team = array_values(array_filter(downline_ids($map, $id), fn($i) => !empty($map[$i]['is_active'])));
+        if (!$team) {
+            return false;
+        }
+        $ticked = array_flip(coach_ticked_ids($ctx['pdo']));
+        $mids = [];
+        $roster = [];
+        foreach (array_merge([$id], $team) as $i) {
+            $mids[] = coach_mid((string) $i);
+            if ($i !== $id && (isset($ticked[$i]) || !empty($map[$i]['is_admin']))) {
+                $roster[] = ['id' => $i, 'name' => (string) $map[$i]['name']];
+            }
+        }
+        return ['mids' => $mids, 'roster' => $roster];
+    } catch (Throwable $e) {
+        error_log('hnw-coach team scope: ' . $e->getMessage());
+        return false;
+    }
+}
+
+/** For the super admin's Usage: everyone who may use the coach, so people who never asked still show up. */
 function coach_list_members(): array
 {
-    return [];
+    $ctx = $GLOBALS['coach_ctx'] ?? null;
+    if (!$ctx || !($ctx['pdo'] ?? null) instanceof PDO || !coach_load_tree()) {
+        return [];
+    }
+    try {
+        $map = load_member_map($ctx['pdo']);
+        $ticked = array_flip(coach_ticked_ids($ctx['pdo']));
+        $out = [];
+        foreach ($map as $i => $m) {
+            if (!empty($m['is_active']) && (isset($ticked[$i]) || !empty($m['is_admin']))) {
+                $out[] = ['id' => $i, 'name' => (string) $m['name']];
+            }
+        }
+        return $out;
+    } catch (Throwable $e) {
+        return [];
+    }
 }
 
 function coach_bridge_fail(int $code, string $message)

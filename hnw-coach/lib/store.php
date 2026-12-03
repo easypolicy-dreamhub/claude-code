@@ -45,6 +45,7 @@ function coach_msg(string $key, array $args = []): string
         'blocked'   => ['zh' => '抱歉，这个问题我无法协助，请向你的团队领袖确认。', 'en' => "Sorry, I can't help with that one. Please check with your team leader."],
         'noanswer'  => ['zh' => '抱歉，我想不出答案，请再问一次。', 'en' => 'Sorry, I could not come up with an answer. Please try asking again.'],
         'cut'       => ['zh' => '（这则回复被截断了，请输入「继续」。）', 'en' => '(This reply was cut short. Ask me to continue.)'],
+        'no_usage'  => ['zh' => '只有团队领袖和超级管理员可以查看。', 'en' => 'Only team leaders and the super admin can see this.'],
         'w_key'     => ['zh' => '尚未设置 Gemini API 密钥，教练暂时无法回答。请在下方「连接设置」加入。', 'en' => 'The Gemini API key is not set, so the coach cannot answer yet. Add it under Connection below.'],
         'w_wa'      => ['zh' => '尚未设置团队领袖的 WhatsApp 号码，「询问领袖」按钮没有号码。请在下方「连接设置」加入。', 'en' => 'The leader\'s WhatsApp number is not set, so the "Ask my leader" button has no number. Add it under Connection below.'],
     ];
@@ -446,6 +447,69 @@ function coach_jobs_cleanup(): void
     }
 }
 
+/* ---------- Quick-start suggestions (the chips under the chat box), editable by the super admin ---------- */
+
+function coach_default_suggestions_text(): string
+{
+    return <<<'TXT'
+地产发展商说：产业会增值，保险回报率太低。怎么回？ | A property developer says land will keep rising and insurance returns are too low. How do I reply?
+五金建材批发商说：现金都押在库存和欠款上，拿不出多余现金。怎么回？ | A hardware wholesaler says all his cash is tied up in stock and receivables. How do I reply?
+工厂老板说：公司每年赚的钱都要拿去扩厂，公司不需要保险。怎么回？ | A factory owner says every profit goes into expanding the plant, so the company does not need insurance. How do I reply?
+种植园老板说：买保险不如买地，地只会起价。怎么回？ | A plantation owner says buying land beats buying insurance because land only goes up. How do I reply?
+连锁餐饮老板说：现金流就是生命，要留着开新店。怎么回？ | A restaurant chain owner says cash flow is life and he keeps it for new outlets. How do I reply?
+物流公司老板说：车队贷款很重，利润很薄。怎么回？ | A logistics owner says his fleet loans are heavy and margins are thin. How do I reply?
+上市公司创办人说：股票随时可以套现，已有专人管理财富。怎么回？ | A listed-company founder says he can cash out shares any time and already has people managing his wealth. How do I reply?
+专科医生说：医生福利好，自己也有顶级医疗资源。怎么回？ | A specialist doctor says doctors have good benefits and top medical access already. How do I reply?
+律师说：我对条款很挑剔，觉得信托更安全。怎么回？ | A lawyer says he is picky about contract terms and finds a trust safer. How do I reply?
+跨国公司高管说：公司给的福利和保障已经是顶配，还有 ESOP。怎么回？ | A multinational executive says his company benefits are already top-tier and he has ESOP. How do I reply?
+会计师说：我会算 IRR，觉得保险回报率太低。怎么回？ | An accountant says he calculates IRR and finds insurance returns too low. How do I reply?
+工程顾问说：我收入不固定，不想被每年的保费绑死。怎么回？ | An engineering consultant says his income is irregular and he does not want yearly premiums to tie him down. How do I reply?
+科技创业者说：资金都要 all-in 公司，搏高估值。怎么回？ | A tech founder says all his money goes into the company to chase a higher valuation. How do I reply?
+酒店业大亨说：Cash is King，不买会锁住资金的产品。怎么回？ | A hotel tycoon says cash is king and he avoids products that lock up money. How do I reply?
+客户说：20 年保费太长了。怎么回？ | A client says 20 years of premiums is too long. How do I reply?
+客户说：我已经设立了 Family Office，还需要保险吗？ | A client says he already has a family office, does he still need insurance?
+客户问：留现金还是留不动产给下一代比较好？ | A client asks: is it better to leave cash or property to the next generation?
+房地产投资者说：我收租很开心，不需要保险。怎么回？ | A property investor says he is happy collecting rent and does not need insurance. How do I reply?
+客户问：为什么要向银行借钱来买保险？ | A client asks: why borrow from the bank to buy insurance?
+跟高资产客户谈大保单，心态上要注意什么？ | What mindset should I have when talking about a big policy with a high-net-worth client?
+我想演练 A 型创一代，难度 2 | I want to practise with a type A founder, difficulty 2
+我想演练 B 型专业人士，难度 2 | I want to practise with a type B professional, difficulty 2
+我想演练 C 型家族二代，难度 3 | I want to practise with a type C second-generation heir, difficulty 3
+帮我演练地产发展商，初次见面，难度 2 | Role-play a property developer with me, first meeting, difficulty 2
+帮我演练种植园老板，再次拜访，难度 2 | Role-play a plantation owner with me, follow-up visit, difficulty 2
+帮我演练上市公司创办人，促成阶段，难度 3 | Role-play a listed-company founder with me, closing stage, difficulty 3
+帮我演练专科医生，初次见面，难度 1 | Role-play a specialist doctor with me, first meeting, difficulty 1
+帮我演练跨国公司高管，再次拜访，难度 2 | Role-play a multinational executive with me, follow-up visit, difficulty 2
+帮我演练科技创业者，初次见面，难度 3 | Role-play a tech startup founder with me, first meeting, difficulty 3
+帮我演练连锁餐饮老板，再次拜访，难度 1 | Role-play a restaurant chain owner with me, follow-up visit, difficulty 1
+TXT;
+}
+
+/** Parses "中文 | English" lines. A line without | is used in both languages. @return array<int, array{zh:string,en:string}> */
+function coach_parse_suggestions(string $text): array
+{
+    $out = [];
+    foreach (preg_split('/\R/u', $text) ?: [] as $line) {
+        $line = trim($line);
+        if ($line === '') {
+            continue;
+        }
+        if (str_contains($line, '|')) {
+            [$zh, $en] = array_map('trim', explode('|', $line, 2));
+        } else {
+            $zh = $en = $line;
+        }
+        $out[] = ['zh' => $zh !== '' ? $zh : $en, 'en' => $en !== '' ? $en : $zh];
+    }
+    return array_slice($out, 0, 200);
+}
+
+function coach_suggestions_text(): string
+{
+    $saved = trim((string) (coach_settings_read()['SUGGESTIONS'] ?? ''));
+    return $saved !== '' ? $saved : coach_default_suggestions_text();
+}
+
 /* ---------- Usage log (questions only, never the answers) ---------- */
 
 function coach_log_question(array $member, string $question, bool $handoff, bool $ok): void
@@ -485,13 +549,17 @@ function coach_range_start(string $range): int
     };
 }
 
-function coach_usage_summary(string $range): array
+function coach_usage_summary(string $range, ?array $scope = null): array
 {
+    $allowed = $scope === null ? null : array_flip($scope['mids']); // null = everyone (super admin)
     $since = coach_range_start($range);
     $nudgeBefore = time() - 7 * 86400;
     $people = [];
     foreach (coach_log_read() as $r) {
         $mid = $r['mid'];
+        if ($allowed !== null && !isset($allowed[$mid])) {
+            continue;
+        }
         $p = &$people[$mid];
         $p ??= ['mid' => $mid, 'name' => $r['name'], 'questions' => 0, 'handoffs' => 0, 'last_active' => 0];
         $p['name'] = $r['name'];
@@ -502,7 +570,7 @@ function coach_usage_summary(string $range): array
         }
         unset($p);
     }
-    foreach (coach_list_members() as $m) { // optional roster: lets never-used agents show up
+    foreach ($scope === null ? coach_list_members() : $scope['roster'] as $m) { // roster: lets people who never asked show up
         $mid = coach_mid((string) $m['id']);
         $people[$mid] ??= ['mid' => $mid, 'name' => $m['name'], 'questions' => 0, 'handoffs' => 0, 'last_active' => 0];
     }
@@ -520,8 +588,11 @@ function coach_usage_summary(string $range): array
     ];
 }
 
-function coach_usage_member(string $mid, string $range): array
+function coach_usage_member(string $mid, string $range, ?array $scope = null): array
 {
+    if ($scope !== null && !in_array($mid, $scope['mids'], true)) {
+        return [];
+    }
     $since = coach_range_start($range);
     $out = [];
     foreach (array_reverse(coach_log_read()) as $r) {

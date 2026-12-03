@@ -55,7 +55,7 @@ Built from the earlier `ai-coach/` (which uses Claude); `ai-coach/` is untouched
 5. Sign in as super admin, open `/members/hnw-coach/`, Settings: paste the key and the WhatsApp number under Connection and Save; paste `starter-instructions.txt` under Coach instructions and Save; upload the six PDFs; test in Chat.
 7. Optional, later: in `private/lib/tools.php` the `hnw-coach` line still says "Opens in Gemini" and `link_only`. That only affects the label in Members & Access.
 
-## Tested (local, `hnw-coach/dev/run-tests.sh`, 130 checks)
+## Tested (local, `hnw-coach/dev/run-tests.sh`, 157 checks)
 Against a fake Gemini and a stand-in for the members system (same shapes as the real `boot_member_request`, `boot_member_page`, `can_use_tool`, member row): sign-in, tool ticks, unknown/inactive members, admin actions refused for members and team admins, writes refused without the header / JSON / same origin, 5-version history and restore, same-name replace, bad PDFs refused, per-member privacy, questions-only usage, request shape sent to Gemini, safety block, cut-off reply, hourly and daily limits, key and WhatsApp number read from the optional settings file with no constants, key pasted in Settings > Connection (admin only, never echoed back, owner-only file outside the web folder, coach answers with it, can be removed), API key never in page or responses, data folder must be outside the web folder, standard no-access page, tool-tab.js line present. The six real PDFs were accepted by the upload code (23 pages, 0.86 MB).
 
 ## NOT tested
@@ -66,27 +66,20 @@ Against a fake Gemini and a stand-in for the members system (same shapes as the 
 - Your real header styling (`e3-toolkit.css` was never seen). The page was checked in a headless browser on a phone-sized screen, in Chinese and English, without that file.
 - Whether the host lets the reply finish after it is sent (the coaching-notes update runs after the reply).
 
-## Pending change (approved by the owner, NOT built yet)
-**Team leaders see their own team's questions in Usage.**
-- Who: anyone who has people under them in the team tree (option "a": "I can see who I recruit, even if I am only an agent, I can see my agents"). Not limited to team admins. Matches how the Team Activity page works: you see yourself and your team, nothing from other teams.
-- What: the same Usage view the super admin has, limited to that person's own team (their downline) plus their own questions. Questions only, never the coach's answers. Still no access to Settings, the instructions, the PDFs or the key.
-- Super admin keeps seeing everyone.
-- The note under the chat box changes to say the team leader and the super admin can see the questions members ask (both languages).
-- Needs from the owner: `private/lib/tree.php` (how a member's team/downline is found), so the existing logic is reused and not guessed. Do not build until that file has been seen.
-- Tests to add: a leader sees only their team's questions; an agent with nobody under them sees only their own; a leader cannot see another team's questions or any answers; Settings stays super-admin only.
+## Who sees what
+| Who | Chat | Usage | Settings |
+|---|---|---|---|
+| Member with HNW Coach ticked, nobody below them in the team | their own | no (403, tab hidden) | no |
+| Leader: anyone with active people below them in the upline chain (any depth) | their own | **their own questions + everyone below them**, nobody else | no |
+| Team admin with nobody below | their own | no | no |
+| Super admin (`is_admin` and active) | their own | everyone, including people who have the tool but never asked | yes |
+- Usage shows names, counts, last activity, questions, and which were handed to the leader. **Never the coach's answers**, for anyone (they stay in each member's own chat file on the server).
+- Team = `downline_ids()` from `private/lib/tree.php` over `load_member_map()`; only active members count. The roster for "people who never asked" = active team members who have HNW Coach ticked (`tool_access`) or are super admins. If the tree cannot be read, a leader gets nothing (fails closed). `me` returns `can_usage` so the page knows whether to show the Usage tab.
+- The note under the chat box tells members that the leaders above them in their team and the super admin can see the questions they ask, but not the coach's answers (both languages).
 
-## Live findings (28 Nov, owner's server)
-- Test connection with the default `gemini-3.8-flash`: first a 503 "high demand", then 50 s for a tiny question, then a 45 s timeout with 0 bytes received. Google was overloaded or slow, not the server.
-- The owner set the model to `gemini-flash-lite-latest` in Settings > Connection: tiny question 1.1 s, question with all 6 PDFs 3.4 s (12,356 input tokens), "Everything works". The model name lives in the saved settings, so it is not lost when the code is re-uploaded.
-- `-latest` names are Google aliases and can move to a newer model without notice. If answers change in quality or style, check the model name first. Still to compare: answer quality of flash-lite against `gemini-flash-latest` on the coach's role-play and scorecard.
-- Still to do: first real chat answer through the page; billing before real members (free key: chats may be used by Google); tick HNW Coach for members; the leaders' Usage view (needs `private/lib/tree.php`).
-
-## Pending change 2 (approved by the owner, NOT built yet): rotating quick-start suggestions
-- Today the two chips under the chat box are fixed. Approved: **option B**, a list the super admin edits in Settings.
-- Settings gets a box "Quick-start suggestions", one per line, written `中文 | English` (a line without `|` is used in both languages). Saved server-side (settings.json or its own file in the private data folder), super admin only.
-- The page shows **3 random suggestions** each time it opens, in the chosen language, and a small refresh control shows 3 new ones. If the box is empty the page falls back to the built-in list (the same 30 lines).
-- Draft first list: `hnw-coach/starter-suggestions.txt` (30 lines, drafted from the six PDFs: 14 industry objections from the 20-industry guide, 6 theme questions from the investor / legacy / property / mindset documents, 10 role-play starters). The owner has to approve or edit the list before it is built in. Not part of the zip.
-- Tests to add: only the super admin can save the list; a member gets 3 suggestions per load from it; empty list falls back to the built-in one; a line without `|` appears in both languages; nothing in the list is sent to Google.
+## Quick-start suggestions
+- The chips under the chat box come from a list the super admin edits in Settings > Quick-start suggestions: one per line, `中文 | English` (a line without `|` is used in both languages; max 200 lines of 400 characters). Saved in `e3-hnw-coach/settings.json` key `SUGGESTIONS`. An empty list means the built-in list of 30 (`coach_default_suggestions_text()` in `lib/store.php`; the same text is kept in `hnw-coach/starter-suggestions.txt`, drafted from the six PDFs: 14 industry objections, 6 theme questions, 10 role-play starters).
+- The page shows 3 random suggestions each time it opens and a "More ideas" chip that shows the next 3. The list comes with the `me` call and is never sent to Google. Only the super admin can save it.
 
 ## Roll back
 Only `members/apps.js` is overwritten: copy `apps-backup.js` back over it. To remove the tool: delete `public_html/members/hnw-coach/`. Chats and PDFs stay in `e3-hnw-coach/` until you delete that folder.

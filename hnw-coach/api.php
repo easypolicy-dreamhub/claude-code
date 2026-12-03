@@ -10,8 +10,8 @@ $member = coach_boot();          // existing member login; fails closed
 $action = (string) ($_GET['action'] ?? '');
 $isPost = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
 
-const COACH_ADMIN_ACTIONS = ['list_models', 'test_connection', 'settings', 'save_settings', 'save_instructions', 'restore_instructions', 'upload_pdf', 'delete_pdf', 'usage', 'usage_member'];
-const COACH_POST_ACTIONS = ['list_models', 'test_connection', 'chat', 'save_settings', 'save_instructions', 'restore_instructions', 'upload_pdf', 'delete_pdf'];
+const COACH_ADMIN_ACTIONS = ['list_models', 'test_connection', 'settings', 'save_settings', 'save_instructions', 'restore_instructions', 'upload_pdf', 'delete_pdf', 'save_suggestions'];
+const COACH_POST_ACTIONS = ['save_suggestions', 'list_models', 'test_connection', 'chat', 'save_settings', 'save_instructions', 'restore_instructions', 'upload_pdf', 'delete_pdf'];
 
 // Admin actions are checked on the SERVER before anything else happens.
 if (in_array($action, COACH_ADMIN_ACTIONS, true)) {
@@ -65,6 +65,8 @@ switch ($action) {
         $out([
             'name' => $member['name'],
             'is_admin' => $isAdmin,
+            'can_usage' => coach_usage_scope($member) !== false, // super admin, or a leader with people under them
+            'suggestions' => coach_parse_suggestions(coach_suggestions_text()),
             'ready' => coach_instr_current() !== null,
             'whatsapp' => preg_replace('/\D/', '', coach_setting('COACH_WHATSAPP_NUMBER')),
         ]);
@@ -185,6 +187,7 @@ switch ($action) {
         }
         $out([
             'connection' => coach_connection_info(),
+            'suggestions' => ['text' => coach_suggestions_text(), 'custom' => trim((string) (coach_settings_read()['SUGGESTIONS'] ?? '')) !== ''],
             'instructions' => $cur,
             'versions' => array_map(fn($v) => [
                 'version' => $v['version'], 'saved_at' => $v['saved_at'], 'saved_by' => $v['saved_by'],
@@ -231,6 +234,25 @@ switch ($action) {
         }
         $out(['ok' => true, 'connection' => coach_connection_info()]);
 
+    case 'save_suggestions':
+        // The quick-start suggestions under the chat box. One per line: "中文 | English". Empty = back to the built-in list.
+        $txt = trim(str_replace("\r\n", "\n", (string) ($json()['text'] ?? '')));
+        if ($txt === '') {
+            coach_settings_save(['SUGGESTIONS' => null]);
+        } else {
+            $lines = array_filter(array_map('trim', explode("\n", $txt)), fn($l) => $l !== '');
+            if (count($lines) > 200) {
+                coach_fail(422, 'Too many suggestions (the limit is 200 lines).');
+            }
+            foreach ($lines as $l) {
+                if (mb_strlen($l) > 400) {
+                    coach_fail(422, 'A suggestion is too long (the limit is 400 characters per line).');
+                }
+            }
+            coach_settings_save(['SUGGESTIONS' => implode("\n", $lines)]);
+        }
+        $out(['ok' => true, 'suggestions' => ['text' => coach_suggestions_text(), 'custom' => $txt !== '']]);
+
     case 'save_instructions':
         $rec = coach_instr_save((string) ($json()['text'] ?? ''), $member);
         $out(['ok' => true, 'version' => $rec['version'], 'saved_at' => $rec['saved_at']]);
@@ -270,16 +292,22 @@ switch ($action) {
         $ok ? $out(['ok' => true]) : coach_fail(404, 'File not found.');
 
     case 'usage':
-        $range = in_array($_GET['range'] ?? '7', ['7', '30', 'all'], true) ? (string) $_GET['range'] : '7';
-        $out(coach_usage_summary($range));
-
     case 'usage_member':
+        // The super admin sees everyone; a leader sees themselves and the people below them in the team; anyone else is refused.
+        // Questions only, never the coach's answers.
+        $scope = coach_usage_scope($member);
+        if ($scope === false) {
+            coach_fail(403, coach_msg('no_usage'));
+        }
+        $range = in_array($_GET['range'] ?? '7', ['7', '30', 'all'], true) ? (string) $_GET['range'] : '7';
+        if ($action === 'usage') {
+            $out(coach_usage_summary($range, $scope));
+        }
         $mid = (string) ($_GET['m'] ?? '');
         if (!preg_match('/^[a-f0-9]{32}$/', $mid)) {
             coach_fail(422, 'Bad agent id.');
         }
-        $range = in_array($_GET['range'] ?? '7', ['7', '30', 'all'], true) ? (string) $_GET['range'] : '7';
-        $out(['questions' => coach_usage_member($mid, $range)]);
+        $out(['questions' => coach_usage_member($mid, $range, $scope)]);
 
     case 'list_models':
         // Super admin only. The key stays on the server; the page only receives model names.

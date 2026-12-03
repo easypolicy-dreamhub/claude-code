@@ -8,7 +8,7 @@ function boot_member_page(): array
     $u = dev_users()[strtolower($_SERVER['HTTP_X_DEV_USER'] ?? '')] ?? null;
     if (!$u) throw new HttpError(401, 'Please sign in.');
     if (!$u['is_active']) throw new HttpError(403, 'Your membership is inactive. Please contact your admin.');
-    return [[], null, $u];
+    return [[], dev_pdo(), $u];
 }
 function render_denied(int $status, string $headline, string $detail, array $config = []): never
 {

@@ -61,7 +61,7 @@ echo "\n== Sign-in and admin gate (server-side) ==\n";
 [$c, $d] = req('alan', 'GET', 'me');                 ok($d['is_admin'] === false && $d['ready'] === false, 'agent: not admin, coach not ready yet');
 [$c, $d] = req('boss', 'GET', 'me');                 ok($d['is_admin'] === true, 'super admin sees admin flag');
 $adminCalls = [
-    ['GET', 'settings', '', null], ['GET', 'usage', '&range=7', null], ['GET', 'usage_member', '&m=' . str_repeat('a', 32), null],
+    ['GET', 'settings', '', null], ['POST', 'save_suggestions', '', ['text' => 'x']],
     ['POST', 'test_connection', '', ['step' => 'basic']],
     ['POST', 'list_models', '', []],
     ['POST', 'save_instructions', '', ['text' => 'x']], ['POST', 'restore_instructions', '', ['version' => 1]], ['POST', 'delete_pdf', '', ['name' => 'a.pdf']],
@@ -249,6 +249,47 @@ ok($rec === ['gemini-flash-lite-latest', 'gemini-3.8-flash', 'gemini-3.5-pro'], 
 ok(array_search('antigravity-preview-latest', $names) > array_search('gemini-3.5-pro', $names) && array_search('gemini-3.8-flash-live', $names) > array_search('gemini-3.5-pro', $names), 'agent and voice models come after the recommended ones');
 ok(($d['current_in_list'] ?? null) === true, 'says whether the current model appears in Google\'s list');
 ok(($d['current'] ?? '') === 'gemini-flash-lite-latest' && !str_contains($raw, 'test-key-123'), 'shows the current model and never the key');
+
+echo "\n== Leaders see their own team's questions (never answers); agents with nobody below see no Usage ==\n";
+$ppl = fn($u) => (function ($d) { return array_column($d['people'] ?? [], 'name'); })(req($u, 'GET', 'usage', '&range=all')[1]);
+[$c, $d] = req('carol', 'GET', 'usage', '&range=all');
+$n = array_column($d['people'] ?? [], 'name'); sort($n);
+ok($c === 200 && !array_diff($n, ['Carol', 'Alan', 'Brenda', 'Dora']) && in_array('Alan', $n) && in_array('Brenda', $n), 'a leader (Carol) sees herself and everyone below her, and nobody else', json_encode($n));
+ok(!in_array('Erin', $n) && !in_array('Boss', $n) && !in_array('Team Admin', $n), 'a leader does not see people in other teams', json_encode($n));
+$n = $ppl('alan'); ok(!array_diff($n, ['Alan', 'Dora']) && in_array('Dora', $n), 'an agent with one person below (Alan) sees himself and that person, not his upline or his peers', json_encode($n));
+[$c] = req('erin', 'GET', 'usage', '&range=all'); ok($c === 403, 'an agent with nobody below gets no Usage');
+[$c] = req('teamadmin', 'GET', 'usage', '&range=all'); ok($c === 403, 'a team admin with nobody below gets no Usage');
+[$c, $d, $raw] = req('carol', 'GET', 'usage', '&range=all'); ok(!str_contains($raw, 'COACH-REPLY'), 'a leader never receives the coach\'s answers');
+$brendaMid = substr(hash('sha256', '12'), 0, 32); $erinMid = substr(hash('sha256', '14'), 0, 32); $alanMid = substr(hash('sha256', '11'), 0, 32);
+[$c, $d] = req('carol', 'GET', 'usage_member', '&range=all&m=' . $brendaMid); ok($c === 200 && count($d['questions'] ?? []) > 0, 'a leader can read the questions of someone in her team');
+[$c, $d] = req('carol', 'GET', 'usage_member', '&range=all&m=' . $erinMid); ok($c === 200 && ($d['questions'] ?? ['x']) === [], 'a leader asking for someone outside her team gets nothing');
+[$c, $d] = req('alan', 'GET', 'usage_member', '&range=all&m=' . $brendaMid); ok($c === 200 && ($d['questions'] ?? ['x']) === [], 'a peer (Alan) cannot read Brenda\'s questions');
+[$c, $d] = req('dora', 'GET', 'usage_member', '&range=all&m=' . $alanMid); ok($c === 403, 'a person with nobody below cannot read their upline\'s questions either');
+foreach (['settings' => ['GET', ''], 'save_settings' => ['POST', 'x']] as $a => [$m, $x]) { [$c] = req('carol', $m, $a, '', $m === 'POST' ? ['gemini_api_key' => 'x'] : null); ok($c === 403, "a leader still cannot use $a"); }
+[$c, $d] = req('carol', 'GET', 'me'); ok($d['can_usage'] === true && $d['is_admin'] === false, 'me: a leader gets the Usage tab but is not an admin');
+[$c, $d] = req('erin', 'GET', 'me'); ok($d['can_usage'] === false, 'me: an agent with nobody below gets no Usage tab');
+[$c, $d] = req('boss', 'GET', 'me'); ok($d['can_usage'] === true && $d['is_admin'] === true, 'me: the super admin gets everything');
+[$c, $d] = req('boss', 'GET', 'usage', '&range=all'); $bn = array_column($d['people'] ?? [], 'name');
+ok(in_array('Erin', $bn) && in_array('Carol', $bn) && in_array('Team Admin', $bn), 'the super admin sees everyone, including people who have the tool but never asked', json_encode($bn));
+[$c, $d] = req('notool', 'GET', 'usage', '&range=all'); ok($c === 403, 'someone without the tool cannot see Usage');
+
+echo "\n== Quick-start suggestions ==\n";
+[$c, $d] = req('alan', 'GET', 'me'); $sg = $d['suggestions'] ?? [];
+ok($c === 200 && count($sg) === 30 && !array_filter($sg, fn($x) => $x['zh'] === '' || $x['en'] === ''), 'members get the built-in 30 suggestions, each in both languages');
+[$c] = req('alan', 'POST', 'save_suggestions', '', ['text' => 'x']); ok($c === 403, 'an ordinary member cannot change the suggestions');
+[$c] = req('carol', 'POST', 'save_suggestions', '', ['text' => 'x']); ok($c === 403, 'a leader cannot change the suggestions');
+[$c, $d] = req('boss', 'GET', 'settings'); ok($d['suggestions']['custom'] === false && substr_count($d['suggestions']['text'], "\n") >= 29, 'Settings shows the built-in list when no custom list is saved');
+[$c, $d] = req('boss', 'POST', 'save_suggestions', '', ['text' => "UNIQUE-SUGGESTION-XYZ | Unique suggestion in English\nA line with one language only"]);
+ok($c === 200 && $d['suggestions']['custom'] === true, 'the super admin saves their own list');
+[$c, $d] = req('alan', 'GET', 'me'); $sg = $d['suggestions'] ?? [];
+ok(count($sg) === 2 && $sg[0]['zh'] === 'UNIQUE-SUGGESTION-XYZ' && $sg[0]['en'] === 'Unique suggestion in English' && $sg[1]['zh'] === $sg[1]['en'] && $sg[1]['en'] === 'A line with one language only', 'members now get the saved list; a line without | is used in both languages', json_encode($sg));
+file_put_contents($mockLog, '');
+req('dora', 'POST', 'chat', '', ['message' => 'does google see the suggestions']);
+ok(!str_contains(json_encode(mocklog()[0]['body'] ?? []), 'UNIQUE-SUGGESTION-XYZ'), 'the suggestion list is never sent to Google');
+[$c] = req('boss', 'POST', 'save_suggestions', '', ['text' => implode("\n", array_fill(0, 201, 'x | y'))]); ok($c === 422, 'more than 200 lines is refused');
+[$c] = req('boss', 'POST', 'save_suggestions', '', ['text' => str_repeat('x', 401)]); ok($c === 422, 'a line over 400 characters is refused');
+[$c, $d] = req('boss', 'POST', 'save_suggestions', '', ['text' => '']); [$c, $d] = req('alan', 'GET', 'me');
+ok(count($d['suggestions'] ?? []) === 30, 'saving an empty list goes back to the built-in 30');
 
 echo "\n== Setup helper ==\n";
 [$c, $d] = req('alan', 'GET', 'whoami'); ok($c === 200 && $d['treated_as_super_admin'] === false && !str_contains(json_encode($d), 'alan@example.com'), 'whoami works for a member and shows no personal data');
