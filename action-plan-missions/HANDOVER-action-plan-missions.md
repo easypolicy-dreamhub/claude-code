@@ -74,3 +74,5 @@ The owner's live `actionplan.php` and `index.html` had been replaced (in another
 ## Badges on phones (2026-12-03)
 Page-only change (`public_html/members/action-plan/index.html`), CSS only. Badges now sit 3 per row on phones, the last row centred; from 560px wide they keep the old fixed size. Also kept the owner's live CSS tweaks (no dotted background, button weight 500, card shadow `0 4px 18px`). Whole file could not be diffed against the live paste; only those differences were found.
 Tested: JS syntax, both browser suites (35 + 38 pass), phone screenshots at 320/360/390/768 px (no sideways scroll). Not tested: on a real phone.
+
+Note: the first badges zip was wrongly rooted with a public_html/ folder inside it (created public_html/public_html). Replaced by the -FIXED zip, rooted at public_html (members/action-plan/index.html).
