@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light only">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/images/favicon.png">
+<title>Retirement Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/members/e3-toolkit.css">
+<style>
+:root{--bg:#F4F2EF;--surface:#fff;--ink:#24333A;--muted:#5C6870;--line:#E2DDD8;--accent:#24333A;--chip:#EFEAE5;--bad:#c0262d;--good:#15803d;--warn:#b45309;color-scheme:light only}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+.layout{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.layout{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:start}.results{position:sticky;top:12px}}
+.results{order:-1}@media(min-width:900px){.results{order:0}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 18px rgba(36,51,58,.06);padding:16px;margin-bottom:16px}
+h2{font:600 17px/1.2 Poppins,sans-serif;margin:0 0 10px}
+.hint{color:var(--muted);font-size:13px;margin:-4px 0 10px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.f:last-child{border-bottom:0}
+.f label{font-size:14px;line-height:1.3}.f label em{display:block;font-style:normal;font-size:12px;color:var(--muted)}
+.f input[type=text],.f select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;text-align:right;font-size:16px}
+.f select{text-align:left}
+.unit{display:flex;align-items:center;gap:4px}.unit span{color:var(--muted);font-size:13px;white-space:nowrap}
+details.opt>summary{cursor:pointer;font:600 15px Poppins,sans-serif;min-height:44px;display:flex;align-items:center}
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 16px;font-weight:600;min-height:44px;cursor:pointer}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.topbar .btn{margin-left:8px}
+.big{font:700 28px/1.15 Poppins,sans-serif}.big.bad{color:var(--bad)}.big.good{color:var(--good)}
+.sub{color:var(--muted);font-size:14px}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;margin:10px 0}.kv div:nth-child(even){text-align:right;font-variant-numeric:tabular-nums;font-weight:500}
+.meter{height:14px;border-radius:99px;background:var(--chip);overflow:hidden;margin:8px 0}.meter i{display:block;height:100%;background:var(--good);border-radius:99px}.meter i.low{background:var(--warn)}
+.say{background:var(--chip);border-radius:12px;padding:12px 14px;margin:12px 0;font-size:16px}
+.say b{font-family:Poppins,sans-serif}
+table.sc{width:100%;border-collapse:collapse;font-size:14px}table.sc th{text-align:left;color:var(--muted);font-weight:500;font-size:12.5px;border-bottom:1px solid var(--line);padding:4px 6px}table.sc td{padding:6px;border-bottom:1px solid var(--line)}table.sc td.n,table.sc th.n{text-align:right}table.sc td.n{white-space:nowrap}table.sc td:first-child{width:38%}
+.chart{width:100%;height:auto;display:block}
+.warn{color:var(--warn)}.note{font-size:12.5px;color:var(--muted)}
+.mat{font-size:13px;background:#fff7ec;color:#7a4306;border-radius:10px;padding:8px 12px;margin-bottom:12px}
+.printonly{display:none}
+@media print{
+  body{background:#fff;font-size:12px}.e3-bar,.topbar,.inputs,.noprint,.results .scen{display:none!important}
+  .wrap{padding:0}.layout{display:block}.results{position:static}.card{box-shadow:none;border:1px solid #ccc;break-inside:avoid;margin-bottom:8px;padding:10px}
+  .printonly{display:block}.big{font-size:22px}.say{font-size:13px}
+  .chart{max-height:170px}.kv{margin:6px 0}.card h2{margin-bottom:4px}
+  @page{size:A4;margin:12mm}
+}
+</style>
+</head>
+<body>
+<div class="e3-bar">
+  <a href="/members/"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>E3 Toolkit</a>
+  <span class="e3-brand">Dream<span>Hub</span> E3</span>
+</div>
+<header class="topbar">
+  <h1>Retirement Calculator<small>How much is needed, how much is on track, and the gap.</small></h1>
+  <button class="btn primary" id="btnPrint" type="button">Print / Save as PDF</button>
+</header>
+<main class="wrap">
+<div class="layout">
+ <div class="inputs">
+  <div id="matbox" class="mat" hidden></div>
+  <div class="card"><h2>The client</h2>
+   <div class="f"><label for="name">Name <em>Shown on the printout</em></label><input type="text" id="name" autocomplete="off" style="text-align:left"></div>
+   <div class="f"><label for="advisor">Prepared by</label><input type="text" id="advisor" autocomplete="off" style="text-align:left"></div>
+   <div class="f"><label for="age">Age now</label><input type="text" id="age" inputmode="numeric"></div>
+   <div class="f"><label for="retAge">Retire at age</label><input type="text" id="retAge" inputmode="numeric"></div>
+   <div class="f"><label for="planTo">Money must last to age <em>Plan for a long life</em></label><input type="text" id="planTo" inputmode="numeric"></div>
+  </div>
+  <div class="card"><h2>What they want in retirement</h2>
+   <div class="f"><label for="spend">Monthly spending <em>In today's money</em></label><div class="unit"><span>RM</span><input type="text" id="spend" inputmode="decimal"></div></div>
+   <div class="f"><label for="other">Other monthly income <em>Rental, pension... in today's money</em></label><div class="unit"><span>RM</span><input type="text" id="other" inputmode="decimal"></div></div>
+   <div class="f"><label for="fixed">Monthly payout from policies <em>Fixed, from retirement (for example an annuity)</em></label><div class="unit"><span>RM</span><input type="text" id="fixed" inputmode="decimal"></div></div>
+  </div>
+  <div class="card"><h2>EPF</h2>
+   <p class="hint">Rates change. Check the current ones and edit them here.</p>
+   <div class="f"><label for="useEpf">Include EPF</label><select id="useEpf"><option value="1">Yes</option><option value="0">No</option></select></div>
+   <div class="f"><label for="epfBal">EPF balance now</label><div class="unit"><span>RM</span><input type="text" id="epfBal" inputmode="decimal"></div></div>
+   <div class="f"><label for="salary">Monthly salary <em>EPF is a percentage of this</em></label><div class="unit"><span>RM</span><input type="text" id="salary" inputmode="decimal"></div></div>
+   <div class="f"><label for="ee">Employee contribution</label><div class="unit"><input type="text" id="ee" inputmode="decimal"><span>%</span></div></div>
+   <div class="f"><label for="er">Employer contribution <em>Often 13% on salaries up to RM5,000, 12% above</em></label><div class="unit"><input type="text" id="er" inputmode="decimal"><span>%</span></div></div>
+   <div class="f"><label for="salGrow">Salary rises each year</label><div class="unit"><input type="text" id="salGrow" inputmode="decimal"><span>%</span></div></div>
+   <div class="f"><label for="epfRet">EPF yearly dividend</label><div class="unit"><input type="text" id="epfRet" inputmode="decimal"><span>%</span></div></div>
+  </div>
+  <div class="card"><h2>Other savings</h2>
+   <div class="f"><label for="savBal">Saved so far <em>Savings, unit trusts, fixed deposits...</em></label><div class="unit"><span>RM</span><input type="text" id="savBal" inputmode="decimal"></div></div>
+   <div class="f"><label for="savMonthly">Saved each month</label><div class="unit"><span>RM</span><input type="text" id="savMonthly" inputmode="decimal"></div></div>
+   <div class="f"><label for="savGrow">Monthly saving rises each year</label><div class="unit"><input type="text" id="savGrow" inputmode="decimal"><span>%</span></div></div>
+   <div class="f"><label for="lump">Policy payouts at retirement <em>Maturity or survival money, total, in the amount you expect to receive</em></label><div class="unit"><span>RM</span><input type="text" id="lump" inputmode="decimal"></div></div>
+  </div>
+  <div class="card"><details class="opt" id="prsBox"><summary>Private Retirement Scheme (PRS), optional</summary>
+   <div class="f"><label for="prsBal">PRS balance now</label><div class="unit"><span>RM</span><input type="text" id="prsBal" inputmode="decimal"></div></div>
+   <div class="f"><label for="prsMonthly">PRS contribution each month</label><div class="unit"><span>RM</span><input type="text" id="prsMonthly" inputmode="decimal"></div></div>
+  </details></div>
+  <div class="card"><h2>Assumptions</h2>
+   <p class="hint">Suggested starting points. Change them with the client.</p>
+   <div class="f"><label for="inf">Inflation per year</label><div class="unit"><input type="text" id="inf" inputmode="decimal"><span>%</span></div></div>
+   <div class="f"><label for="ret1">Return on savings and PRS before retirement</label><div class="unit"><input type="text" id="ret1" inputmode="decimal"><span>%</span></div></div>
+   <div class="f"><label for="ret2">Return on the retirement fund after retirement</label><div class="unit"><input type="text" id="ret2" inputmode="decimal"><span>%</span></div></div>
+  </div>
+ </div>
+ <div class="results" id="results" aria-live="polite">
+  <div class="card" id="head">
+   <div class="printonly" style="margin-bottom:8px"><b id="pName"></b> <span class="sub" id="pMeta"></span></div>
+   <div class="sub" id="verdictLabel"></div>
+   <div class="big" id="verdict"></div>
+   <div class="meter" aria-hidden="true"><i id="meterFill" style="width:0"></i></div>
+   <div class="sub" id="coverLine"></div>
+   <div class="say" id="say"></div>
+  </div>
+  <div class="card"><h2>The numbers</h2>
+   <div class="kv" id="kv"></div>
+  </div>
+  <div class="card"><h2>How the money moves</h2>
+   <svg id="chart" class="chart" viewBox="0 0 640 260" role="img" aria-label="Balance from now to the end of the plan"></svg>
+   <div class="note" id="chartNote"></div>
+  </div>
+  <div class="card scen"><h2>What if...</h2>
+   <table class="sc"><thead><tr><th></th><th class="n">Gap</th><th class="n">Save a month to close it</th></tr></thead><tbody id="scen"></tbody></table>
+  </div>
+  <div class="card printonly"><h2>Assumptions used</h2><div class="kv" id="assume"></div>
+   <p class="note">This is an illustration to help plan, not a promise. Returns, inflation, EPF dividends and contribution rates will differ from what is assumed here. Review the plan every year.</p>
+  </div>
+  <p class="note noprint">This is an illustration, not a promise. Real returns, inflation and EPF rates will differ.</p>
+ </div>
+</div>
+</main>
+<script>
+(function(){
+'use strict';
+var IDS=['name','advisor','age','retAge','planTo','spend','other','fixed','useEpf','epfBal','salary','ee','er','salGrow','epfRet','savBal','savMonthly','savGrow','lump','prsBal','prsMonthly','inf','ret1','ret2'];
+var DEF={name:'',advisor:'',age:'35',retAge:'60',planTo:'85',spend:'4,000',other:'0',fixed:'0',useEpf:'1',epfBal:'0',salary:'5,000',ee:'11',er:'12',salGrow:'3',epfRet:'5.5',savBal:'0',savMonthly:'0',savGrow:'0',lump:'0',prsBal:'0',prsMonthly:'0',inf:'3',ret1:'5',ret2:'4'};
+var $=function(id){return document.getElementById(id)};
+function num(id){var v=parseFloat(String($(id).value).replace(/,/g,''));return isFinite(v)?v:0}
+function rm(n){return 'RM '+Math.round(n).toLocaleString('en-US')}
+function mrate(pct){return Math.pow(1+pct/100,1/12)-1}
+function read(){var p={};IDS.forEach(function(k){p[k]=$(k).value});
+ ['age','retAge','planTo','spend','other','fixed','epfBal','salary','ee','er','salGrow','epfRet','savBal','savMonthly','savGrow','lump','prsBal','prsMonthly','inf','ret1','ret2'].forEach(function(k){p[k]=num(k)});
+ p.useEpf=$('useEpf').value==='1';return p}
+/* What is needed at retirement, in the money of that day: every month's spending, grown with inflation, less income, discounted at the return after retirement. */
+function need(p,S0){var N=Math.round((p.retAge-p.age)*12),M=Math.round((p.planTo-p.retAge)*12),mi=mrate(p.inf),m2=mrate(p.ret2),t=0;
+ for(var k=0;k<M;k++){var g=Math.pow(1+mi,N+k),net=(S0-p.other)*g-p.fixed;if(net>0)t+=net/Math.pow(1+m2,k)}return t}
+function calc(p){
+ var N=Math.round((p.retAge-p.age)*12),M=Math.round((p.planTo-p.retAge)*12);
+ var mE=mrate(p.epfRet),mS=mrate(p.ret1),mi=mrate(p.inf),m2=mrate(p.ret2);
+ var epf=p.useEpf?p.epfBal:0,sal=p.salary,sav=p.savBal,prs=p.prsBal,years=[epf+sav+prs];
+ for(var m=0;m<N;m++){
+  epf=epf*(1+mE)+(p.useEpf?sal*(p.ee+p.er)/100:0);
+  sav=sav*(1+mS)+p.savMonthly*Math.pow(1+p.savGrow/100,Math.floor(m/12));
+  prs=prs*(1+mS)+p.prsMonthly;
+  if(m%12===11){sal*=1+p.salGrow/100;years.push(epf+sav+prs)}
+ }
+ if(N%12!==0)years.push(epf+sav+prs);
+ var total=epf+sav+prs+p.lump,nd=need(p,p.spend),gap=nd-total;
+ var close=0;if(gap>0&&N>0)close=mS>0?gap*mS/(Math.pow(1+mS,N)-1):gap/N;
+ var lo=0,hi=1e6;for(var i=0;i<60;i++){var mid=(lo+hi)/2;if(need(p,mid)>total)hi=mid;else lo=mid}
+ var sustain=lo;
+ var bal=total,out=null,draw=[total],gN=Math.pow(1+mi,N);
+ for(var k=0;k<(110-p.retAge)*12;k++){
+  var net=Math.max(0,(p.spend-p.other)*Math.pow(1+mi,N+k)-p.fixed);
+  bal=(bal-net)*(1+m2);
+  if(bal<0&&out===null){out=p.retAge+k/12;bal=0}
+  if(k%12===11)draw.push(bal);
+ }
+ return {N:N,M:M,epf:epf,sav:sav,prs:prs,lump:p.lump,total:total,need:nd,gap:gap,close:close,sustain:sustain,out:out,years:years,draw:draw,spendThen:p.spend*gN,firstMonthNet:Math.max(0,(p.spend-p.other)*gN-p.fixed)};
+}
+function chart(p,r){var svg=$('chart'),W=640,H=260,L=56,R=10,T=10,B=28,pts=[];
+ r.years.forEach(function(v,i){pts.push([p.age+i,v])});
+ var base=p.age+r.years.length-1;if(r.N%12!==0)base=p.retAge;
+ pts.push([p.retAge,r.total]);
+ var last=r.out!==null?Math.min(110,Math.ceil(r.out)):p.planTo;
+ for(var i=1;i<r.draw.length&&p.retAge+i<=Math.max(p.planTo,last);i++)pts.push([p.retAge+i,r.draw[i]]);
+ var x0=p.age,x1=pts[pts.length-1][0],y1=Math.max.apply(null,pts.map(function(a){return a[1]}).concat([1]));
+ var X=function(x){return L+(x-x0)/(x1-x0||1)*(W-L-R)},Y=function(y){return T+(1-y/y1)*(H-T-B)};
+ var d=pts.map(function(a,i){return(i?'L':'M')+X(a[0]).toFixed(1)+' '+Y(a[1]).toFixed(1)}).join(' ');
+ var s='<rect width="640" height="260" fill="#fff"/>';
+ for(var g=0;g<=4;g++){var yv=y1*g/4,yy=Y(yv);s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+yy+'" y2="'+yy+'" stroke="#E2DDD8"/><text x="'+(L-6)+'" y="'+(yy+4)+'" font-size="11" text-anchor="end" fill="#5C6870">'+(yv>=1e6?(yv/1e6).toFixed(1)+'m':Math.round(yv/1e3)+'k')+'</text>'}
+ s+='<line x1="'+X(p.retAge)+'" x2="'+X(p.retAge)+'" y1="'+T+'" y2="'+(H-B)+'" stroke="#b45309" stroke-dasharray="4 3"/><text x="'+(X(p.retAge)+4)+'" y="'+(T+12)+'" font-size="11" fill="#b45309">Retire at '+p.retAge+'</text>';
+ var step=Math.max(1,Math.round((x1-x0)/8));
+ for(var a=Math.ceil(x0);a<=x1;a+=step)s+='<text x="'+X(a)+'" y="'+(H-8)+'" font-size="11" text-anchor="middle" fill="#5C6870">'+a+'</text>';
+ s+='<path d="'+d+'" fill="none" stroke="#24333A" stroke-width="2.5"/>';
+ svg.innerHTML=s;
+ $('chartNote').textContent=r.out!==null?'The money runs out at about age '+Math.floor(r.out)+'.':'The money lasts beyond age '+Math.max(p.planTo,Math.min(110,last))+'.';
+}
+function row(k,v){return '<div>'+k+'</div><div>'+v+'</div>'}
+function render(){
+ var p=read(),bad=!(p.retAge>p.age&&p.planTo>p.retAge&&p.age>0&&p.planTo<=120);
+ if(bad){$('verdict').textContent='Check the ages';$('verdict').className='big';$('verdictLabel').textContent='The retirement age must be above the age now, and the plan age above the retirement age.';$('say').textContent='';$('kv').innerHTML='';$('scen').innerHTML='';$('coverLine').textContent='';$('meterFill').style.width='0';$('chart').innerHTML='';$('chartNote').textContent='';return}
+ var r=calc(p),cover=r.need>0?Math.min(1,r.total/r.need):1,pct=Math.round(cover*100);
+ if(r.gap>0){$('verdictLabel').textContent='Shortfall at retirement';$('verdict').textContent=rm(r.gap);$('verdict').className='big bad'}
+ else{$('verdictLabel').textContent='On track: more than enough';$('verdict').textContent=rm(-r.gap)+' to spare';$('verdict').className='big good'}
+ $('meterFill').style.width=pct+'%';$('meterFill').className=pct>=100?'':'low';
+ $('coverLine').textContent='Savings cover '+pct+'% of what is needed.';
+ var want=p.spend;
+ var say='<b>In RM a month, in today\'s money:</b> they want <b>'+rm(want)+'</b>. The savings can pay about <b>'+rm(Math.min(r.sustain,1e6))+'</b> a month'+(r.sustain>=want?' (enough).':'.');
+ if(r.gap>0&&r.close>0)say+='<br>To close the gap they would save about <b>'+rm(r.close)+' more every month</b> from now.';
+ $('say').innerHTML=say;
+ var kv=row('Years to retirement',Math.round(r.N/12*10)/10)+row('Spending in the first month of retirement, at that day\'s prices',rm(r.spendThen))+row('Needed at retirement',rm(r.need));
+ kv+=row('EPF at retirement',p.useEpf?rm(r.epf):'not included')+row('Other savings at retirement',rm(r.sav));
+ if(p.prsBal>0||p.prsMonthly>0)kv+=row('PRS at retirement',rm(r.prs));
+ if(p.lump>0)kv+=row('Policy payouts at retirement',rm(r.lump));
+ kv+=row('<b>Total at retirement</b>',rm(r.total))+row('<b>'+(r.gap>0?'Shortfall':'Spare')+'</b>',rm(Math.abs(r.gap)));
+ kv+=row('The money lasts',r.out!==null?'until about age '+Math.floor(r.out):'beyond age '+p.planTo);
+ $('kv').innerHTML=kv;
+ chart(p,r);
+ var sc=[['As planned',p],['Retire 5 years later',Object.assign({},p,{retAge:p.retAge+5})],['Save RM 200 more a month',Object.assign({},p,{savMonthly:p.savMonthly+200})],['Both',Object.assign({},p,{retAge:p.retAge+5,savMonthly:p.savMonthly+200})]],h='';
+ sc.forEach(function(s){var q=s[1];if(q.retAge>=q.planTo){h+='<tr><td>'+s[0]+'</td><td class="n" colspan="2">plan age is too low</td></tr>';return}var z=calc(q);h+='<tr><td>'+s[0]+'</td><td class="n">'+(z.gap>0?rm(z.gap):'<span style="color:#15803d">none</span>')+'</td><td class="n">'+(z.gap>0?rm(z.close):'-')+'</td></tr>'});
+ $('scen').innerHTML=h;
+ $('pName').textContent=$('name').value||'Retirement plan';$('pMeta').textContent=new Date().toLocaleDateString('en-GB')+($('advisor').value?' · prepared by '+$('advisor').value:'');
+ $('assume').innerHTML=row('Age now / retire at / money lasts to',p.age+' / '+p.retAge+' / '+p.planTo)+row('Monthly spending wanted (today\'s money)',rm(p.spend))+row('Other income (today\'s money) / fixed policy payout',rm(p.other)+' / '+rm(p.fixed))
+  +row('Inflation',p.inf+'% a year')+row('Return before / after retirement',p.ret1+'% / '+p.ret2+'%')+(p.useEpf?row('EPF contributions (employee + employer) on salary '+rm(p.salary),p.ee+'% + '+p.er+'%, salary rises '+p.salGrow+'% a year')+row('EPF yearly dividend',p.epfRet+'%'):row('EPF','not included'));
+}
+IDS.forEach(function(k){var e=$(k);e.value=DEF[k];e.addEventListener('input',render);e.addEventListener('change',render);
+ if(/^(spend|other|fixed|epfBal|salary|savBal|savMonthly|lump|prsBal|prsMonthly)$/.test(k))e.addEventListener('blur',function(){var v=num(k);e.value=v?Math.round(v).toLocaleString('en-US'):'0';render()})});
+$('btnPrint').addEventListener('click',function(){render();window.print()});
+/* From the Client Portal ("Send to..."): age in the link; name, your name and maturing policies through the browser's own storage, used once */
+try{var q=new URLSearchParams(location.search),a=parseInt(q.get('age'),10);if(a>0&&a<100)$('age').value=a;
+ var h=JSON.parse(localStorage.getItem('e3.handoff')||'null');
+ if(h&&h.tool==='retirement'&&h.exp>Date.now()){localStorage.removeItem('e3.handoff');var d=h.data||{};
+  if(d.name)$('name').value=String(d.name).slice(0,80);if(d.advisor)$('advisor').value=String(d.advisor).slice(0,80);
+  if(Array.isArray(d.maturing)&&d.maturing.length){var b=$('matbox');b.hidden=false;b.textContent='Policies in the portal that mature: '+d.maturing.slice(0,8).map(function(m){return String(m.plan).slice(0,40)+' ('+String(m.year).slice(0,4)+(m.sa?', sum assured '+rm(Number(m.sa)):'')+')'}).join('; ')+'. The payout is not the sum assured for every plan: check the maturity value, then type it under "Policy payouts at retirement".'}}}catch(e){}
+render();
+})();
+</script>
+</body>
+</html>
