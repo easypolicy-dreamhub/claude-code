@@ -6,3 +6,9 @@
 - Checked against an independent Python calculation (needed, EPF, savings, total and gap matched to the ringgit).
 - Portal: `Send to...` entry `Retirement Calculator` (portal update 46). Age goes in the link; name, advisor and maturing policies go through `localStorage` key `e3.handoff` (tool `retirement`), read once.
 - Not done: EPF rate rules are only a hint; no tax relief; no part-time work or lump-sum withdrawals.
+
+## Update 10 Dec 2026
+- Money fields show thousand separators while typing and drop leading zeros; every number box selects its content on tap so typing replaces the default 0.
+- "Prepared by" fills from the signed-in agent through `whoami.php` (new, same folder). It uses `boot_member_request()` and `can_use_tool()` for the tool key `retirement-calculator`, and reads the name from the members system. No names are listed in the file. If it fails (403, file missing) the box stays empty for typing. A name sent from the Client Portal (Send to...) wins.
+- "Start again" button (asks first): restores the starting figures, clears the client name, puts the signed-in agent back in "Prepared by".
+- Tested with a stand-in whoami.php and Playwright (1100 and 390 px); not tested against the real members system.

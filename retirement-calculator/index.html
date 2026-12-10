@@ -59,7 +59,7 @@ table.sc{width:100%;border-collapse:collapse;font-size:14px}table.sc th{text-ali
 </div>
 <header class="topbar">
   <h1>Retirement Calculator<small>How much is needed, how much is on track, and the gap.</small></h1>
-  <button class="btn primary" id="btnPrint" type="button">Print / Save as PDF</button>
+  <div><button class="btn" id="btnReset" type="button">Start again</button><button class="btn primary" id="btnPrint" type="button">Print / Save as PDF</button></div>
 </header>
 <main class="wrap">
 <div class="layout">
@@ -215,8 +215,22 @@ function render(){
  $('assume').innerHTML=row('Age now / retire at / money lasts to',p.age+' / '+p.retAge+' / '+p.planTo)+row('Monthly spending wanted (today\'s money)',rm(p.spend))+row('Other income (today\'s money) / fixed policy payout',rm(p.other)+' / '+rm(p.fixed))
   +row('Inflation',p.inf+'% a year')+row('Return before / after retirement',p.ret1+'% / '+p.ret2+'%')+(p.useEpf?row('EPF contributions (employee + employer) on salary '+rm(p.salary),p.ee+'% + '+p.er+'%, salary rises '+p.salGrow+'% a year')+row('EPF yearly dividend',p.epfRet+'%'):row('EPF','not included'));
 }
-IDS.forEach(function(k){var e=$(k);e.value=DEF[k];e.addEventListener('input',render);e.addEventListener('change',render);
- if(/^(spend|other|fixed|epfBal|salary|savBal|savMonthly|lump|prsBal|prsMonthly)$/.test(k))e.addEventListener('blur',function(){var v=num(k);e.value=v?Math.round(v).toLocaleString('en-US'):'0';render()})});
+var MONEY=/^(spend|other|fixed|epfBal|salary|savBal|savMonthly|lump|prsBal|prsMonthly)$/;
+var ME='';  /* the signed-in agent's name, from whoami.php */
+/* Money fields: commas appear as you type, and leading zeros disappear ("07" becomes "7"). */
+function liveMoney(e){var v=e.value,pos=e.selectionStart,digitsBefore=v.slice(0,pos).replace(/[^0-9]/g,'').length;
+ var d=v.replace(/[^0-9]/g,'').replace(/^0+(?=\d)/,'');
+ var f=d.replace(/\B(?=(\d{3})+(?!\d))/g,',');if(f===v)return;
+ e.value=f;var n=0,i=0;if(digitsBefore>0){for(i=0;i<f.length&&n<digitsBefore;i++)if(/\d/.test(f[i]))n++}
+ try{e.setSelectionRange(i,i)}catch(x){}}
+IDS.forEach(function(k){var e=$(k);e.value=DEF[k];
+ if(MONEY.test(k))e.addEventListener('input',function(){liveMoney(e)});
+ e.addEventListener('input',render);e.addEventListener('change',render);
+ if(k!=='name'&&k!=='advisor'&&e.tagName==='INPUT')e.addEventListener('focus',function(){try{e.select()}catch(x){}e._sel=1});e.addEventListener('mouseup',function(ev){if(e._sel){ev.preventDefault();e._sel=0}});e.addEventListener('touchend',function(){e._sel=0});
+ if(MONEY.test(k))e.addEventListener('blur',function(){var v=num(k);e.value=v?Math.round(v).toLocaleString('en-US'):'0';render()})});
+function resetForm(){if(!confirm('Clear everything and go back to the starting figures?'))return;
+ IDS.forEach(function(k){$(k).value=DEF[k]});$('advisor').value=ME;$('matbox').hidden=true;$('matbox').textContent='';render();window.scrollTo(0,0)}
+$('btnReset').addEventListener('click',resetForm);
 $('btnPrint').addEventListener('click',function(){render();window.print()});
 /* From the Client Portal ("Send to..."): age in the link; name, your name and maturing policies through the browser's own storage, used once */
 try{var q=new URLSearchParams(location.search),a=parseInt(q.get('age'),10);if(a>0&&a<100)$('age').value=a;
@@ -225,6 +239,9 @@ try{var q=new URLSearchParams(location.search),a=parseInt(q.get('age'),10);if(a>
   if(d.name)$('name').value=String(d.name).slice(0,80);if(d.advisor)$('advisor').value=String(d.advisor).slice(0,80);
   if(Array.isArray(d.maturing)&&d.maturing.length){var b=$('matbox');b.hidden=false;b.textContent='Policies in the portal that mature: '+d.maturing.slice(0,8).map(function(m){return String(m.plan).slice(0,40)+' ('+String(m.year).slice(0,4)+(m.sa?', sum assured '+rm(Number(m.sa)):'')+')'}).join('; ')+'. The payout is not the sum assured for every plan: check the maturity value, then type it under "Policy payouts at retirement".'}}}catch(e){}
 render();
+/* "Prepared by": the signed-in agent. whoami.php answers from the members system; if it is missing, the box simply stays empty for typing. */
+try{fetch('whoami.php',{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){
+ if(j&&j.name){ME=String(j.name).slice(0,80);if(!$('advisor').value){$('advisor').value=ME;render()}}}).catch(function(){})}catch(e){}
 })();
 </script>
 </body>
