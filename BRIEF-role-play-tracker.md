@@ -91,11 +91,24 @@ Keep the rubric (skills, max, bands, pass mark) in one constant at the top of th
 - **A. Shared on the server (recommended).** Evaluations are saved through a PHP endpoint, so two evaluators' scores for the same presenter land together, history survives a phone change, and the leader sees the whole team. Follow `agency-report/drafts.php`: start with `boot_member_request()`, check `can_use_tool(..., 'role-play-tracker')`, prefix every function and constant (`rp_`, `RP_`), POST for writes, data in the private folder outside `public_html` and never reachable by URL, atomic writes. No email lists or keys in the file.
 - **B. Browser only.** No server code, but each evaluator's scores stay on their own phone, and the side-by-side comparison only works if one person does all the scoring.
 
-**Who sees what comes from the owner's team tree, not from this tool.** The members system already has a team tree that decides who can see whose information. It lives in `private/lib/tree.php` (the file that provides `load_member_map()`; see `HANDOVER-agency-report-generator.md`). It is on cPanel only, not in this repo.
-- Use the tree's own visibility check on the server for every read and write. Do not build a separate list of who reports to whom, and do not filter only in the page.
-- Expected result: an agent sees their own evaluations; a leader sees everyone below them in the tree; the super admin sees all. Whether a leader may score someone outside their branch also follows the tree.
-- Presenters are picked from members in the tree (stored by member email), not typed free text, so the visibility check has someone to check against.
-- **OPEN:** the developer needs the contents of `private/lib/tree.php` (or the function names it offers and what they return) before writing `api.php`. Ask the owner to paste it. Do not guess the function names.
+**Who sees what comes from the owner's team tree, not from this tool.** The tree is `private/lib/tree.php` on cPanel (not in this repo). The owner pasted it on 17 Dec 2026. What it offers:
+
+- `load_member_map(PDO $pdo): array` returns every member as `id => row`, inactive ones included. Each row has `id`, `upline_id` (null at the top), `is_admin`, `is_active`, `is_team_admin`, plus the `members` table's other columns (`email`, `name`, as used by `drafts.php`).
+- `visible_member_ids(array $map, int $viewerId): int[]` returns the viewer plus their whole downline at any depth. Returns `[]` if the viewer is not in the map.
+- `can_view_owner(array $map, int $viewerId, int $ownerId): bool`.
+- `downline_ids(array $map, int $id): int[]` and `upline_chain(array $map, int $id): int[]` (self first, then each upline).
+- The rule in the file's own words: rank labels play no part. A member sees their own data and the data of everyone below them in the upline chain, nothing else.
+
+How the tracker uses it:
+- In `api.php`: `list($config, $pdo, $me) = boot_member_request();`, then `can_use_tool($pdo, $me, 'role-play-tracker')`, then `$map = load_member_map($pdo);` and the viewer is `(int)$me['id']`. Load `tree.php` the same way `drafts.php` loads the other `private/lib` files, if `boot_member_request()` does not already.
+- Store each evaluation by **member id**: `presenter_id` and `evaluator_id`. Keep the names only for display, refreshed from the map.
+- **Read:** return an evaluation only if `can_view_owner($map, $viewer, $presenter_id)`. A presenter sees their own scores, and every upline above them sees them too.
+- **Write (new evaluation):** the presenter must be in `visible_member_ids($map, $viewer)` and not the viewer themselves, so a leader scores people in their own downline. Presenter must be an active member.
+- **Edit or delete:** only the evaluator who wrote it, while the presenter is still visible to them.
+- **Presenter picker:** active members from `visible_member_ids` minus self, sorted by name.
+- **OPEN:** the tree has no super-admin override. Should `is_admin` (and `is_team_admin`) see and score everyone? Default: follow the tree only, like the file says. Ask the owner.
+- **OPEN:** two leaders score together (Quintus and SL on the example). If SL is not above Sharon in the tree, SL cannot score her under this rule. Ask the owner whether a co-evaluator outside the line is allowed. Default: no.
+- Do not copy the tree logic into the tool, do not cache the visible list in the page, and never trust a presenter id or member list sent by the browser.
 - Option B (browser only) cannot respect the tree, which is another reason to use A.
 
 ## 4. Look and packaging
