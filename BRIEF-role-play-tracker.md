@@ -61,7 +61,7 @@ Agent
 
 - An agent can have **many topics** and each topic **many sessions**. Moving on to a new topic is never blocked.
 - A session can have **several evaluators**, a mix of inside leaders and outside leaders. Each fills in their own scores. The session page shows them side by side with the average.
-- **Session score** = average of the session's **confirmed** evaluations (rounded to one decimal). **OPEN:** confirm average. Alternative: the session passes if any one confirmed evaluator gives 85+.
+- **Session score** = average of the session's **confirmed** evaluations, rounded to one decimal (owner confirmed).
 - **Topic passed** = any session score of 85 or more. **Once passed, always passed**, even if a later session scores lower.
 
 ### Warning when starting a new topic with one unpassed
@@ -72,7 +72,17 @@ Leaders see the same fact on their team table (section 3), so they can follow up
 
 ### Preset topics
 
-The Super Admin keeps the topic list: add, rename, retire. A topic already used is retired, never deleted, so old sessions keep their topic. Ships with one topic, **Income protection**. **OPEN:** the owner gives the rest of the list.
+The Super Admin keeps the topic list: add, rename, retire. A topic already used is retired, never deleted, so old sessions keep their topic. Ships with these nine, in this order:
+
+1. Income Protection
+2. Medical Concept
+3. Debt Cancellation
+4. General Concept
+5. Business Insurance
+6. Child Growing Fund
+7. Education Planning
+8. Retirement Planning
+9. Legacy Planning
 
 ## 3. Who can do what
 
@@ -91,10 +101,10 @@ In `api.php`: `list($config, $pdo, $me) = boot_member_request();`, then `can_use
 
 Members & Access gives each member labels: **team members, admin, training committee, tester, interns**. **OPEN:** the developer does not know where labels are stored (a column, a separate table, a function in `private/lib/members.php` or `tools.php`). Ask the owner to paste the relevant part before writing the label check. Do not guess names.
 
-**OPEN, owner to confirm:**
-- "Same team" = members with the **team members** label. Default.
-- Who may **evaluate** inside the system: members labelled **admin** or **training committee**, plus anyone with at least one recruit (a downline). Default until the owner says otherwise. A member never evaluates themselves.
-- Who may **be evaluated**: active members with the **team members** label (and interns?).
+Owner's decision: **only members with the Team Members label take part.** Admin, training committee, tester and intern labels alone do not let someone score or be scored.
+- **Can be scored:** active members with the Team Members label.
+- **Can score (inside):** active Team Members who have at least one recruit (a downline in the tree), plus the Super Admin. **OPEN:** confirm "at least one recruit" is the right meaning of leader. A member never scores themselves.
+- **Where the label is stored:** ask the owner during the build to paste that part of Members & Access. Do not guess.
 
 ### Rules
 
@@ -117,7 +127,7 @@ Members & Access gives each member labels: **team members, admin, training commi
 - The outside leader types their name and phone number before submitting.
 - The link is **one use**, **expires after 7 days**, and works for **that one session only**. The token is random (at least 128 bits), stored hashed, and checked on the server. Rate-limit submissions.
 - After submitting they see "Thank you, your scores were sent", not the scores of others. The evaluation is marked **External** everywhere and waits for confirmation.
-- **OPEN, must ask the owner:** `/members/` is behind Cloudflare Access, so the no-login page cannot live there. The owner must name a public folder under `public_html` for it (and the Cloudflare rule must not cover it). Do not pick one. Record the answer in the `CLAUDE.md` table.
+- **Reuse the site's existing public-link pattern.** The owner already sends no-login links from members-only tools: a speaker confirms a sharing topic, a client fills in a nomination form. The outside-evaluator link must work the same way (same public folder, same token handling, same Cloudflare exception). During the build, ask the owner which tools those are and to paste their link-creating and public-form code. Do not create a new public folder or Cloudflare rule. Record the folder in the `CLAUDE.md` table.
 
 ## 4. Screens
 
@@ -162,7 +172,8 @@ Inside evaluations are confirmed at creation. External ones start as pending.
 ## 7. Look and packaging
 
 - Standard header from `CLAUDE.md`: `/members/e3-toolkit.css`, `e3-bar`, `topbar` with `<h1>Role Play Tracker<small>…</small></h1>`. Copy from `agency-report/index.html`. The public outside-evaluator page uses the same look but no member links.
-- Phone-first, big tap targets. Rubric in Traditional Chinese as on paper. **OPEN:** UI labels English, Chinese or both. Default: English labels, Chinese rubric.
+- Phone-first, big tap targets.
+- **Language:** buttons, headings and messages in English, like the other toolkits. Skill names in both (`提問 Questioning`). Rubric band text in Traditional Chinese, exactly as on paper. Comments are free text in any language. The outside-evaluator form uses the same mix. Keep every UI string in one object at the top of the page so a Chinese version can be added later.
 - Folder `members/role-play-tracker/` (`index.html`, `api.php`), tool key `role-play-tracker`, Coaching category. PHP functions and constants prefixed `rp_` / `RP_`. Writes are POST.
 - Zip rooted at `public_html`, proven by extracting into a fake `public_html`. Include the SQL to create the tables as a separate file to run in phpMyAdmin, not in the zip's web folders.
 - The owner adds the card to `/members/apps.js` and the key to Members & Access and `private/lib/tools.php` by hand; give the exact lines.
