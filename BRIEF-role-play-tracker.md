@@ -116,7 +116,3 @@ Keep the rubric (skills, max, bands, pass mark) in one constant at the top of th
 ## 6. Not in scope
 
 AI scoring, recording audio or video, and changing the rubric from inside the page.
-
-## Related
-
-`coaching-session/` (Coaching Session Planner) was built earlier in this session as a guess before this form was shared. **OPEN:** keep it or drop it.
