@@ -91,7 +91,12 @@ Keep the rubric (skills, max, bands, pass mark) in one constant at the top of th
 - **A. Shared on the server (recommended).** Evaluations are saved through a PHP endpoint, so two evaluators' scores for the same presenter land together, history survives a phone change, and the leader sees the whole team. Follow `agency-report/drafts.php`: start with `boot_member_request()`, check `can_use_tool(..., 'role-play-tracker')`, prefix every function and constant (`rp_`, `RP_`), POST for writes, data in the private folder outside `public_html` and never reachable by URL, atomic writes. No email lists or keys in the file.
 - **B. Browser only.** No server code, but each evaluator's scores stay on their own phone, and the side-by-side comparison only works if one person does all the scoring.
 
-**OPEN:** who sees what. Default for A: any member with the tool can evaluate and see all evaluations. Optional later: an agent sees only their own results.
+**Who sees what comes from the owner's team tree, not from this tool.** The members system already has a team tree that decides who can see whose information. It lives in `private/lib/tree.php` (the file that provides `load_member_map()`; see `HANDOVER-agency-report-generator.md`). It is on cPanel only, not in this repo.
+- Use the tree's own visibility check on the server for every read and write. Do not build a separate list of who reports to whom, and do not filter only in the page.
+- Expected result: an agent sees their own evaluations; a leader sees everyone below them in the tree; the super admin sees all. Whether a leader may score someone outside their branch also follows the tree.
+- Presenters are picked from members in the tree (stored by member email), not typed free text, so the visibility check has someone to check against.
+- **OPEN:** the developer needs the contents of `private/lib/tree.php` (or the function names it offers and what they return) before writing `api.php`. Ask the owner to paste it. Do not guess the function names.
+- Option B (browser only) cannot respect the tree, which is another reason to use A.
 
 ## 4. Look and packaging
 
