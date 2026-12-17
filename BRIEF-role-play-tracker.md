@@ -12,16 +12,16 @@ Example sheet: Presenter **Sharon**, Topic **Income protection**, evaluated by *
 
 Header fields: Presenter, Topic, Evaluate by, Date.
 
-### Rubric (keep the Chinese text exactly; English is for the developer only)
+### Rubric (Simplified Chinese, owner's choice; the paper form is in Traditional. English names are shown beside the Chinese)
 
 | # | Skill | Max | Bands |
 |---|---|---|---|
-| 1 | 提問 Questioning | 20 | 1-5 沒有提問，只是單向溝通而已。 · 6-10 問題勉強相關，但不吸引人。 · 11-15 問題相關，但可以更有深度。 · 16-20 問題精準有深度，有啟發性，能引發思考。 |
-| 2 | 聆聽 Listening | 20 | 1-5 有聽，自顧自說，回應較少。 · 6-10 能專注聆聽，有簡單回應。 · 11-15 認真聆聽，有適當反饋。 · 16-20 完全專注，並給予高質量回應。 |
-| 3 | 語調 Tone | 10 | 0-2 聲音清楚但平淡單調。 · 3-5 語氣適中，有些變化。 · 6-8 語速得當，有些感染力。 · 9-10 語調豐富且具感染力和吸引力，讓對方很想繼續聽。 |
-| 4 | 肢體語言 Body language | 10 | 0-2 少量肢體語言，但不自然。 · 3-5 有一些自然的手勢。 · 6-8 眼神和手勢得當，增強表達能力。 · 9-10 充滿自信，肢體語言完美配合。 |
-| 5 | 表達 Expression | 20 | 1-5 言詞清楚，但缺乏重點。 · 6-10 言詞清楚，有一定的條理。 · 11-15 表達流暢，但偏向單向溝通。 · 16-20 邏輯清晰，生動有力，極具說服力。 |
-| 6 | 反對意見處理 Objection handling | 20 | 1-5 迴避或忽視反對意見。 · 6-10 回應模糊，無法有效處理。 · 11-15 能夠部分處理，但說服力不夠。 · 16-20 從容應對，化解反對意見，並強化自身觀點。 |
+| 1 | 提问 Questioning | 20 | 1-5 没有提问，只是单向沟通而已。 · 6-10 问题勉强相关，但不吸引人。 · 11-15 问题相关，但可以更有深度。 · 16-20 问题精准有深度，有启发性，能引发思考。 |
+| 2 | 聆听 Listening | 20 | 1-5 有听，自顾自说，回应较少。 · 6-10 能专注聆听，有简单回应。 · 11-15 认真聆听，有适当反馈。 · 16-20 完全专注，并给予高质量回应。 |
+| 3 | 语调 Tone | 10 | 0-2 声音清楚但平淡单调。 · 3-5 语气适中，有些变化。 · 6-8 语速得当，有些感染力。 · 9-10 语调丰富且具感染力和吸引力，让对方很想继续听。 |
+| 4 | 肢体语言 Body language | 10 | 0-2 少量肢体语言，但不自然。 · 3-5 有一些自然的手势。 · 6-8 眼神和手势得当，增强表达能力。 · 9-10 充满自信，肢体语言完美配合。 |
+| 5 | 表达 Expression | 20 | 1-5 言词清楚，但缺乏重点。 · 6-10 言词清楚，有一定的条理。 · 11-15 表达流畅，但偏向单向沟通。 · 16-20 逻辑清晰，生动有力，极具说服力。 |
+| 6 | 反对意见处理 Objection handling | 20 | 1-5 回避或忽视反对意见。 · 6-10 回应模糊，无法有效处理。 · 11-15 能够部分处理，但说服力不够。 · 16-20 从容应对，化解反对意见，并强化自身观点。 |
 
 Total out of **100**. Pass mark (合格分) **85**.
 
@@ -43,7 +43,7 @@ Four evaluations of Sharon, topic Income protection:
 ### Comments seen on the sheet
 
 - A note next to a skill: Tone "same tone throughout, varying it would be better".
-- A general comment box (評語) per evaluator, e.g. "started relaxed and did a fact find; brought in income protection naturally; the hot button can be dug deeper; turn the paper to face the client".
+- A general comment box (评语) per evaluator, e.g. "started relaxed and did a fact find; brought in income protection naturally; the hot button can be dug deeper; turn the paper to face the client".
 - One headline lesson: 再好的P都是 Info Sharing，顺畅度到 Feeling Transfer ("even the best presentation is only info sharing; the flow has to reach feeling transfer").
 
 So each evaluation holds: a note per skill, a general comment, and one key takeaway line.
@@ -103,7 +103,10 @@ Members & Access gives each member labels: **team members, admin, training commi
 
 Owner's decision: **only members with the Team Members label take part.** Admin, training committee, tester and intern labels alone do not let someone score or be scored.
 - **Can be scored:** active members with the Team Members label.
-- **Can score (inside):** active Team Members who have at least one recruit (a downline in the tree), plus the Super Admin. **OPEN:** confirm "at least one recruit" is the right meaning of leader. A member never scores themselves.
+- **Can score (inside):** active Team Members who are a leader, plus the Super Admin. A member never scores themselves. Two kinds of leader (owner's definition):
+  - **Official leader:** rank of manager level and above.
+  - **Unofficial leader / recruiter (IO):** has at least one agent under them in the tree (`downline_ids` not empty).
+  - **OPEN, ask during the build:** where rank is stored and which rank values count as "manager and above" (the production report uses GM, UM, CA/LIA, SM, AGT, R.AGT; do not assume which of these are manager level).
 - **Where the label is stored:** ask the owner during the build to paste that part of Members & Access. Do not guess.
 
 ### Rules
@@ -118,7 +121,7 @@ Owner's decision: **only members with the Team Members label take part.** Admin,
 | Edit / delete an evaluation | The evaluator who wrote it (inside); the Super Admin. Every edit is logged (who, when, old and new scores). |
 | Topics, criteria, pass mark | Super Admin only (section 5). |
 
-"Super Admin" = the existing super-admin check used by the members system (the one `drafts.php` relies on). Not the "admin" label. **OPEN:** confirm.
+"Super Admin" = the existing super-admin check used by the members system (the one `drafts.php` relies on). That is the owner. Not the "admin" label. (Owner confirmed.)
 
 ### Outside leader link
 
@@ -173,7 +176,7 @@ Inside evaluations are confirmed at creation. External ones start as pending.
 
 - Standard header from `CLAUDE.md`: `/members/e3-toolkit.css`, `e3-bar`, `topbar` with `<h1>Role Play Tracker<small>…</small></h1>`. Copy from `agency-report/index.html`. The public outside-evaluator page uses the same look but no member links.
 - Phone-first, big tap targets.
-- **Language:** buttons, headings and messages in English, like the other toolkits. Skill names in both (`提問 Questioning`). Rubric band text in Traditional Chinese, exactly as on paper. Comments are free text in any language. The outside-evaluator form uses the same mix. Keep every UI string in one object at the top of the page so a Chinese version can be added later.
+- **Language:** buttons, headings and messages in English, like the other toolkits. Skill names in both (`提问 Questioning`). Rubric band text in **Simplified Chinese** as in section 1 (owner's choice, not Traditional). Comments are free text in any language. The outside-evaluator form uses the same mix. Keep every UI string in one object at the top of the page so a Chinese version can be added later.
 - Folder `members/role-play-tracker/` (`index.html`, `api.php`), tool key `role-play-tracker`, Coaching category. PHP functions and constants prefixed `rp_` / `RP_`. Writes are POST.
 - Zip rooted at `public_html`, proven by extracting into a fake `public_html`. Include the SQL to create the tables as a separate file to run in phpMyAdmin, not in the zip's web folders.
 - The owner adds the card to `/members/apps.js` and the key to Members & Access and `private/lib/tools.php` by hand; give the exact lines.
