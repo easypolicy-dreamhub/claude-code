@@ -104,9 +104,9 @@ Members & Access gives each member labels: **team members, admin, training commi
 Owner's decision: **only members with the Team Members label take part.** Admin, training committee, tester and intern labels alone do not let someone score or be scored.
 - **Can be scored:** active members with the Team Members label.
 - **Can score (inside):** active Team Members who are a leader, plus the Super Admin. A member never scores themselves. Two kinds of leader (owner's definition):
-  - **Official leader:** rank of manager level and above.
+  - **Official leader:** rank **UM** (Unit Manager) or **GM** (Group Manager). Owner confirmed these are the manager levels. Other ranks (CA/LIA, SM, AGT, R.AGT) are not official leaders, though any of them can be an unofficial leader.
   - **Unofficial leader / recruiter (IO):** has at least one agent under them in the tree (`downline_ids` not empty).
-  - **OPEN, ask during the build:** where rank is stored and which rank values count as "manager and above" (the production report uses GM, UM, CA/LIA, SM, AGT, R.AGT; do not assume which of these are manager level).
+  - **OPEN, ask during the build:** where rank is stored in the members system and exactly how UM and GM are written there. Keep the list of leader ranks in one constant (`RP_LEADER_RANKS = ['UM','GM']`) so it can change.
 - **Where the label is stored:** ask the owner during the build to paste that part of Members & Access. Do not guess.
 
 ### Rules
