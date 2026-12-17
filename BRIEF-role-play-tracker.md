@@ -1,12 +1,12 @@
 # Build Brief: Role Play Tracker (Coaching category, E3 members toolkit)
 
-Written 17 Dec 2026 from a photo of the paper form the team uses now. Hand this to the developer session. Read `CLAUDE.md` first: packaging, header and members-system rules apply.
+Written 17 Dec 2026 from a photo of the paper form the team uses now, updated the same day with the owner's design decisions. Hand this to the developer session. Read `CLAUDE.md` first: packaging, header and members-system rules apply.
 
 Items marked **OPEN** wait on the owner. Build the default shown and keep it easy to change.
 
 ## 1. What the paper form is
 
-A score sheet for sales role plays. A leader watches an agent present a topic to a mock client and scores six skills against a written rubric. The same sheet is reused across several evaluations so progress shows side by side.
+A score sheet for sales role plays. A leader watches an agent present a topic to a mock client and scores six skills against a written rubric. The paper has 2×2 boxes because the plan was four role plays per topic. The system drops that: a topic simply has as many sessions as it needs.
 
 Example sheet: Presenter **Sharon**, Topic **Income protection**, evaluated by **Quintus / SL** on **14/3 and 21/3**.
 
@@ -25,107 +25,160 @@ Header fields: Presenter, Topic, Evaluate by, Date.
 
 Total out of **100**. Pass mark (合格分) **85**.
 
-### What the filled-in example shows
+### Example to test with (from the paper sheet)
 
-Each skill has a 2×2 box: four scores. The total box is also 2×2. The arithmetic checks out:
+Four evaluations of Sharon, topic Income protection:
 
-| Cell | Q | L | Tone | Body | Expr | Obj | Total |
-|---|---|---|---|---|---|---|---|
-| Top left | 16 | 16 | 6 | 9 | 15 | not scored (13 crossed out) | 62 |
-| Top right | 16 | 16 | 7 | 9 | 15 | — | 63 |
-| Bottom left | 14 | 16 | 8 | 9 | 14 | 13 | 74 |
-| Bottom right | 15 | 16 | 8 | 9 | 16 | 16 | 80 |
+| Q | L | Tone | Body | Expr | Obj | Total |
+|---|---|---|---|---|---|---|
+| 16 | 16 | 6 | 9 | 15 | not assessed | 62 |
+| 16 | 16 | 7 | 9 | 15 | not assessed | 63 |
+| 14 | 16 | 8 | 9 | 14 | 13 | 74 |
+| 15 | 16 | 8 | 9 | 16 | 16 | 80 |
 
-Lessons for the build:
-- **A skill can be "not assessed"** (the role play never reached objections). The paper counts it as 0 but still totals out of 100. That is why the first two scores are low. **OPEN:** keep that, or show the total out of the assessed maximum (62/80) as well? Default: show both, e.g. `62 / 100 (objections not assessed)`.
-- **The four cells are most likely 2 dates × 2 evaluators** (rows 14/3 and 21/3, columns Quintus and SL). The later row scores higher. **OPEN:** confirm.
-- Scores get corrected (13→14, crossed-out values). Editing must be easy.
-- Nobody passed (best 80, pass 85). The tool should show the gap to pass, not just fail.
+- A skill can be **not assessed** (the role play never reached objections). It counts as 0 and the total stays out of 100, as on paper. Also show the score out of what was assessed, e.g. `62 / 100 (objection handling not assessed, 62/80 on the rest)`.
+- Scores get corrected (crossed-out values on paper). Editing must be easy and logged.
+- Show the gap to pass ("5 points to pass"), not just "fail".
 
-### Comments seen on the sheet (what the free-text needs to hold)
+### Comments seen on the sheet
 
-- Notes next to a skill: Tone "same tone throughout, varying it would be better". Body language "fluent, makes the client want to…".
-- Comment box (評語), two blocks split by a line (likely one per evaluator or per date):
-  - Started relaxed and did a fact find. Brought in income protection naturally. Gave the customer extra information.
-  - Moved into the IP/insurance topic naturally. Agreed with the client, no confrontation. The hot button can be dug deeper. Turn the paper to face the client.
-- Footer, the headline lesson: 再好的P都是 Info Sharing，顺畅度到 Feeling Transfer ("even the best presentation is only info sharing; the flow has to reach feeling transfer").
+- A note next to a skill: Tone "same tone throughout, varying it would be better".
+- A general comment box (評語) per evaluator, e.g. "started relaxed and did a fact find; brought in income protection naturally; the hot button can be dug deeper; turn the paper to face the client".
+- One headline lesson: 再好的P都是 Info Sharing，顺畅度到 Feeling Transfer ("even the best presentation is only info sharing; the flow has to reach feeling transfer").
 
-So the tool needs: a note per skill, a general comment per evaluation, and one "key takeaway" line.
+So each evaluation holds: a note per skill, a general comment, and one key takeaway line.
 
-## 2. What to build
+## 2. How it works (owner's decisions, 17 Dec 2026)
 
-New toolkit **Role Play Tracker**, folder `members/role-play-tracker/`, tool key `role-play-tracker`, card in the **Coaching** category.
-
-### Screens
-
-1. **Evaluate** (main use, on a phone during the role play)
-   - Presenter (pick from the list or type a new name), Topic (pick from earlier topics or type), Date (today), Evaluator (signed-in member's name).
-   - Six skill cards. Each shows its bands. Tap a band, then tap a number inside it (e.g. tap "16-20", then 16 17 18 19 20). Plus a "Not assessed" button. Show the band text under the chosen score.
-   - Optional note per skill.
-   - Live total, pass mark 85, gap to pass, assessed-max total when a skill is skipped.
-   - Comments box and a "Key takeaway" line.
-   - Save. Later edits allowed and marked as edited.
-2. **Presenter history**
-   - Pick a presenter: every evaluation, newest first, grouped by topic.
-   - Comparison table like the paper grid: one column per evaluation (date + evaluator), one row per skill, total row. Highlight the weakest skill relative to its max.
-   - Simple trend of totals with the 85 line.
-3. **Share**
-   - Copy a WhatsApp text summary of one evaluation (scores, total, comments, takeaway).
-   - Print / Save as PDF of the comparison, laid out like the paper sheet so it can still be filed.
-
-### Data model (one evaluation)
+### Structure
 
 ```
-id, presenter, topic, date (YYYY-MM-DD), evaluator_email, evaluator_name,
-scores: { questioning, listening, tone, body, expression, objection }  // number or null = not assessed
-notes:  { same keys: string }
-comments, takeaway, created_at, updated_at, updated_by
+Agent
+ └─ Topic (from the preset list)          e.g. Income protection   → Passed / In progress
+     └─ Session (one role play, a date)   e.g. 21 Mar 2026          → session score
+         └─ Evaluation (one per evaluator: inside leader or outside leader)
 ```
 
-Keep the rubric (skills, max, bands, pass mark) in one constant at the top of the page so it can be changed without touching the logic.
+- An agent can have **many topics** and each topic **many sessions**. Moving on to a new topic is never blocked.
+- A session can have **several evaluators**, a mix of inside leaders and outside leaders. Each fills in their own scores. The session page shows them side by side with the average.
+- **Session score** = average of the session's **confirmed** evaluations (rounded to one decimal). **OPEN:** confirm average. Alternative: the session passes if any one confirmed evaluator gives 85+.
+- **Topic passed** = any session score of 85 or more. **Once passed, always passed**, even if a later session scores lower.
 
-## 3. Storage and access
+### Warning when starting a new topic with one unpassed
 
-**OPEN, biggest decision:** where results are kept.
+When a session is started on a new topic while the agent has a topic that is not passed, show (not block):
+"Income protection is not passed yet (best 80 / 100). We advise passing it first." with Continue / Cancel.
+Leaders see the same fact on their team table (section 3), so they can follow up.
 
-- **A. Shared on the server (recommended).** Evaluations are saved through a PHP endpoint, so two evaluators' scores for the same presenter land together, history survives a phone change, and the leader sees the whole team. Follow `agency-report/drafts.php`: start with `boot_member_request()`, check `can_use_tool(..., 'role-play-tracker')`, prefix every function and constant (`rp_`, `RP_`), POST for writes, data in the private folder outside `public_html` and never reachable by URL, atomic writes. No email lists or keys in the file.
-- **B. Browser only.** No server code, but each evaluator's scores stay on their own phone, and the side-by-side comparison only works if one person does all the scoring.
+### Preset topics
 
-**Who sees what comes from the owner's team tree, not from this tool.** The tree is `private/lib/tree.php` on cPanel (not in this repo). The owner pasted it on 17 Dec 2026. What it offers:
+The Super Admin keeps the topic list: add, rename, retire. A topic already used is retired, never deleted, so old sessions keep their topic. Ships with one topic, **Income protection**. **OPEN:** the owner gives the rest of the list.
 
-- `load_member_map(PDO $pdo): array` returns every member as `id => row`, inactive ones included. Each row has `id`, `upline_id` (null at the top), `is_admin`, `is_active`, `is_team_admin`, plus the `members` table's other columns (`email`, `name`, as used by `drafts.php`).
-- `visible_member_ids(array $map, int $viewerId): int[]` returns the viewer plus their whole downline at any depth. Returns `[]` if the viewer is not in the map.
-- `can_view_owner(array $map, int $viewerId, int $ownerId): bool`.
-- `downline_ids(array $map, int $id): int[]` and `upline_chain(array $map, int $id): int[]` (self first, then each upline).
-- The rule in the file's own words: rank labels play no part. A member sees their own data and the data of everyone below them in the upline chain, nothing else.
+## 3. Who can do what
 
-How the tracker uses it:
-- In `api.php`: `list($config, $pdo, $me) = boot_member_request();`, then `can_use_tool($pdo, $me, 'role-play-tracker')`, then `$map = load_member_map($pdo);` and the viewer is `(int)$me['id']`. Load `tree.php` the same way `drafts.php` loads the other `private/lib` files, if `boot_member_request()` does not already.
-- Store each evaluation by **member id**: `presenter_id` and `evaluator_id`. Keep the names only for display, refreshed from the map.
-- **Read:** return an evaluation only if `can_view_owner($map, $viewer, $presenter_id)`. A presenter sees their own scores, and every upline above them sees them too.
-- **Write (new evaluation):** the presenter must be in `visible_member_ids($map, $viewer)` and not the viewer themselves, so a leader scores people in their own downline. Presenter must be an active member.
-- **Edit or delete:** only the evaluator who wrote it, while the presenter is still visible to them.
-- **Presenter picker:** active members from `visible_member_ids` minus self, sorted by name.
-- **OPEN:** the tree has no super-admin override. Should `is_admin` (and `is_team_admin`) see and score everyone? Default: follow the tree only, like the file says. Ask the owner.
-- **OPEN:** two leaders score together (Quintus and SL on the example). If SL is not above Sharon in the tree, SL cannot score her under this rule. Ask the owner whether a co-evaluator outside the line is allowed. Default: no.
-- Do not copy the tree logic into the tool, do not cache the visible list in the page, and never trust a presenter id or member list sent by the browser.
-- Option B (browser only) cannot respect the tree, which is another reason to use A.
+Rules come from the members system in `private/` on cPanel, never from a list in the tool. All checks are on the server.
 
-## 4. Look and packaging
+### The team tree (`private/lib/tree.php`, pasted by the owner on 17 Dec 2026)
 
-- Standard header from `CLAUDE.md`: load `/members/e3-toolkit.css`, `e3-bar`, `topbar` with `<h1>Role Play Tracker<small>…</small></h1>`. Copy from `agency-report/index.html`. Do not restyle the header.
-- Phone-first. Large tap targets for scoring. Rubric text in Traditional Chinese as on the paper. **OPEN:** UI labels in English, Chinese or both? Default: English labels, Chinese rubric.
-- Zip rooted at `public_html` (`members/role-play-tracker/index.html`, plus `api.php` for option A). Prove it by extracting into a fake `public_html`. New folder, nothing overwritten.
-- The owner adds the Coaching entry in `/members/apps.js` and the key in Members & Access and `private/lib/tools.php` by hand. Those files are only on cPanel, so give the exact lines and ask the owner to paste the current files if the format is needed.
+- `load_member_map(PDO $pdo): array` returns every member as `id => row`, inactive included. Rows have `id`, `upline_id` (null at the top), `is_admin`, `is_active`, `is_team_admin`, plus `email`, `name` and the other `members` columns.
+- `visible_member_ids(array $map, int $viewerId): int[]` returns the viewer plus their whole downline (the people they recruited, and theirs, at any depth).
+- `can_view_owner(array $map, int $viewerId, int $ownerId): bool`
+- `downline_ids(array $map, int $id): int[]`, `upline_chain(array $map, int $id): int[]` (self first, then each upline).
+
+In `api.php`: `list($config, $pdo, $me) = boot_member_request();`, then `can_use_tool($pdo, $me, 'role-play-tracker')`, then `$map = load_member_map($pdo)`; the viewer is `(int)$me['id']`. Load `tree.php` the same way the other `private/lib` files are loaded if `boot_member_request()` does not already. Do not copy the tree logic into the tool.
+
+### Labels in Members & Access
+
+Members & Access gives each member labels: **team members, admin, training committee, tester, interns**. **OPEN:** the developer does not know where labels are stored (a column, a separate table, a function in `private/lib/members.php` or `tools.php`). Ask the owner to paste the relevant part before writing the label check. Do not guess names.
+
+**OPEN, owner to confirm:**
+- "Same team" = members with the **team members** label. Default.
+- Who may **evaluate** inside the system: members labelled **admin** or **training committee**, plus anyone with at least one recruit (a downline). Default until the owner says otherwise. A member never evaluates themselves.
+- Who may **be evaluated**: active members with the **team members** label (and interns?).
+
+### Rules
+
+| Action | Who |
+|---|---|
+| Score an agent (inside) | An evaluator (see above) in the same team as the agent. Does **not** need to be the agent's upline. |
+| View an agent's topics and sessions | The agent; everyone above the agent in the tree (`can_view_owner`); the Super Admin. |
+| View a session as a non-upline inside evaluator | Only the sessions they scored themselves, not the agent's other sessions. |
+| Outside leader (via link) | Submits scores only. Never sees anything in the system, before or after. |
+| Confirm an outside leader's evaluation | The agent's direct leader (`upline_id`) or anyone above in the tree, or the Super Admin. Until confirmed it shows "Pending confirmation" and does not count toward the session score or a pass. They can also reject it. |
+| Edit / delete an evaluation | The evaluator who wrote it (inside); the Super Admin. Every edit is logged (who, when, old and new scores). |
+| Topics, criteria, pass mark | Super Admin only (section 5). |
+
+"Super Admin" = the existing super-admin check used by the members system (the one `drafts.php` relies on). Not the "admin" label. **OPEN:** confirm.
+
+### Outside leader link
+
+- The agent (or an inside leader) creates the link from a session: "Invite outside evaluator".
+- The link opens the same scoring form, without login. It shows only the agent's first name, the topic and the rubric. No history, no other scores.
+- The outside leader types their name and phone number before submitting.
+- The link is **one use**, **expires after 7 days**, and works for **that one session only**. The token is random (at least 128 bits), stored hashed, and checked on the server. Rate-limit submissions.
+- After submitting they see "Thank you, your scores were sent", not the scores of others. The evaluation is marked **External** everywhere and waits for confirmation.
+- **OPEN, must ask the owner:** `/members/` is behind Cloudflare Access, so the no-login page cannot live there. The owner must name a public folder under `public_html` for it (and the Cloudflare rule must not cover it). Do not pick one. Record the answer in the `CLAUDE.md` table.
+
+## 4. Screens
+
+1. **My role plays** (agent)
+   - Topics with status (Passed / In progress), best score, latest score, number of sessions.
+   - Per topic: sessions newest first, a small chart of session scores with the 85 line.
+   - "Your weakest skill across all sessions" (lowest average as a share of its max).
+   - After each session the agent can add one line: "What I will change next time".
+2. **Team** (anyone with a downline, and the Super Admin)
+   - Table: agents down the side, topics across the top, each cell Passed / best score / not started.
+   - Flags: "moved to a new topic without passing", "no role play in 30 days", "outside evaluation waiting for your confirmation".
+3. **Score a session** (inside evaluator, on a phone)
+   - Pick agent (same-team members), topic (preset list), date. Join an existing session of that agent and topic on that date, or start a new one.
+   - Six skill cards: tap a band, then a number inside it, or "Not assessed". Band text shows under the chosen score. Optional note per skill.
+   - Live total, gap to 85, comment, key takeaway. Save.
+4. **Session page**
+   - All evaluations side by side (columns = evaluators, rows = skills, total row), the average, External / Pending badges, comments.
+   - Buttons: Invite outside evaluator, Confirm / Reject (for those allowed), Copy WhatsApp summary, Print / Save as PDF.
+5. **Settings** (Super Admin): topics, criteria, pass mark (section 5).
+
+## 5. Super Admin can edit topics and criteria
+
+- **Topics:** add, rename, retire.
+- **Criteria:** skill names, max points, band text. Each save creates a **new rubric version**. A session stores the version it was scored with and always shows that version, so old scores keep their meaning.
+- The maxima must add up to 100. If they do not, refuse to save.
+- **Pass mark:** default 85, editable. A pass already earned stays a pass.
+- Ship with version 1 = the rubric in section 1. If time is short, ship topics and pass mark first and criteria editing in a second release, but keep the version field in the data from day one.
+
+## 6. Data (server, private folder outside `public_html`)
+
+Follow what the site uses already: MySQL if the members system uses it (it does: `members` table), with new tables prefixed `rp_`. Suggested:
+
+- `rp_topics` (id, name, active, created_at)
+- `rp_rubrics` (version, json of skills/max/bands, pass_mark, created_by, created_at)
+- `rp_sessions` (id, agent_id, topic_id, date, rubric_version, agent_reflection, created_by, created_at)
+- `rp_evaluations` (id, session_id, evaluator_member_id or null, external_name, external_phone, scores json (null = not assessed), notes json, comment, takeaway, status: confirmed / pending / rejected, confirmed_by, confirmed_at, created_at, updated_at)
+- `rp_invites` (token_hash, session_id, created_by, expires_at, used_at)
+- `rp_edit_log` (evaluation_id, by, at, before json, after json)
+
+Inside evaluations are confirmed at creation. External ones start as pending.
+
+## 7. Look and packaging
+
+- Standard header from `CLAUDE.md`: `/members/e3-toolkit.css`, `e3-bar`, `topbar` with `<h1>Role Play Tracker<small>…</small></h1>`. Copy from `agency-report/index.html`. The public outside-evaluator page uses the same look but no member links.
+- Phone-first, big tap targets. Rubric in Traditional Chinese as on paper. **OPEN:** UI labels English, Chinese or both. Default: English labels, Chinese rubric.
+- Folder `members/role-play-tracker/` (`index.html`, `api.php`), tool key `role-play-tracker`, Coaching category. PHP functions and constants prefixed `rp_` / `RP_`. Writes are POST.
+- Zip rooted at `public_html`, proven by extracting into a fake `public_html`. Include the SQL to create the tables as a separate file to run in phpMyAdmin, not in the zip's web folders.
+- The owner adds the card to `/members/apps.js` and the key to Members & Access and `private/lib/tools.php` by hand; give the exact lines.
 - Write `HANDOVER-role-play-tracker.md`.
 
-## 5. Tests the developer must run and report
+## 8. Tests to run and report
 
-- Total arithmetic matches the example sheet (62, 63, 74, 80) with the same inputs, including "not assessed".
-- A score outside a skill's range is refused in the page and on the server.
-- Option A: a request without a signed-in member, or without the tool, is refused by the server.
-- Page works at 375 px wide.
+- The four example evaluations total 62, 63, 74, 80, with "not assessed" handled.
+- Session average uses confirmed evaluations only; a pending external one changes nothing until confirmed.
+- Topic stays passed after a later lower score.
+- New-topic warning appears only when another topic is unpassed.
+- Server refuses: no login, tool not ticked, a viewer outside the agent's upline chain who did not score the session, a non-evaluator scoring, self-scoring, out-of-range scores, an expired or used invite, confirming by someone not above the agent.
+- Outside page never returns other evaluations or history.
+- Old sessions still show their own rubric version after the criteria change.
+- Works at 375 px wide.
 
-## 6. Not in scope
+## 9. Not in scope
 
-AI scoring, recording audio or video, and changing the rubric from inside the page.
+AI scoring, audio or video recording, leaderboards ranking agents against each other, email or WhatsApp sending (copy-to-clipboard only).
