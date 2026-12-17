@@ -16,6 +16,7 @@ These tools run on the owner's cPanel hosting, not from this repo. The owner upl
 | Repo folder | Server folder (under `public_html`) | Confirmed |
 |---|---|---|
 | `agency-report/` | `members/agency-report/` (tool key `agency-report`) | yes |
+| `coaching-session/` | `members/coaching-session/` (new, Coaching category; tool key not yet added) | no |
 | `legacy-planner/` | `members/legacy-planner/` | yes (from `/members/apps.js`) |
 | `monthly-report/` | `members/monthly-report/` | yes (from `/members/apps.js`) |
 | `ai-coach/`, `scientific-calculator/`, `qr-resized/` | not listed in `/members/apps.js`: ask the owner | no |
