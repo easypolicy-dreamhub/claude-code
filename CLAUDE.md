@@ -11,6 +11,10 @@ These tools run on the owner's cPanel hosting, not from this repo. The owner upl
 5. **Do not invent other upload locations.** If a tool is not under `members/`, ask the owner once for its real folder, then record it in the table below.
 6. Never put passwords, API keys, Cloudflare tags or allowed-email lists into files in this repo or in a zip. Who may use a tool's server files (for example `photos.php` and `drafts.php`) comes from the members system in `private/` (`boot_member_request()` and `can_use_tool()`), never from a list inside the file. Give every helper function and constant in such a file a unique prefix (`ar_`, `AGENCY_`), because `portal.php` loads another file into the same request.
 
+## Exception: a zip that must also change `private/` (owner agreed 18 Dec 2026)
+
+A new tool needs a line in `private/lib/tools.php` (the tool catalog, outside `public_html`) and a card in `public_html/members/apps.js`. For these tools only, build **one zip rooted at the home folder** (the folder that holds `public_html` and `private`), containing `public_html/...` and `private/...` paths. The owner uploads it into the home folder, taps **Extract**, and checks the destination is the home folder, not `public_html`. Before extracting, copy `tools.php` to `tools-backup.php` and `apps.js` to `apps-backup.js` in their folders. Prove it in a fake home folder with both `public_html` and `private`. Never ask the owner to edit file contents by hand; ship the whole updated file.
+
 ## Where each tool lives on the server
 
 | Repo folder | Server folder (under `public_html`) | Confirmed |
