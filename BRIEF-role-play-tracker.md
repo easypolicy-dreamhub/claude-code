@@ -99,14 +99,14 @@ In `api.php`: `list($config, $pdo, $me) = boot_member_request();`, then `can_use
 
 ### Labels in Members & Access
 
-Members & Access gives each member labels: **team members, admin, training committee, tester, interns**. **OPEN:** the developer does not know where labels are stored (a column, a separate table, a function in `private/lib/members.php` or `tools.php`). Ask the owner to paste the relevant part before writing the label check. Do not guess names.
+Members & Access gives each member labels: **team members, admin, training committee, tester, interns**. **RESOLVED in the build:** the label is the `members.member_type` column (`team`, `admin`, `tester`, `intern`, `training`), read through `member_type()` in `private/lib/tools.php`.
 
 Owner's decision: **Team Members and Interns can be scored. Only Team Members can score.** Admin, training committee and tester labels alone do not let someone score or be scored.
 - **Can be scored:** active members with the Team Members label **or the Interns label** (owner's rule, 18 Dec 2026). Interns appear in the presenter picker, the Team table and the visibility rules like any agent. An intern never scores anyone (they are not leaders). Keep the allowed labels in one constant (`RP_SCORED_LABELS`) so it can change.
 - **Can score (inside):** active Team Members who are a leader, plus the Super Admin. A member never scores themselves. Two kinds of leader (owner's definition):
   - **Official leader:** rank **UM** (Unit Manager) or **GM** (Group Manager). Owner confirmed these are the manager levels. Other ranks (CA/LIA, SM, AGT, R.AGT) are not official leaders, though any of them can be an unofficial leader.
   - **Unofficial leader / recruiter (IO):** has at least one agent under them in the tree (`downline_ids` not empty).
-  - **OPEN, ask during the build:** where rank is stored in the members system and exactly how UM and GM are written there. Keep the list of leader ranks in one constant (`RP_LEADER_RANKS = ['UM','GM']`) so it can change.
+  - **RESOLVED in the build:** rank is `members.rank_label` = `unit_manager` / `group_manager`, kept in one constant `RP_LEADER_RANKS` in `private/lib/roleplay.php`.
 - **Where the label is stored:** ask the owner during the build to paste that part of Members & Access. Do not guess.
 
 ### Rules

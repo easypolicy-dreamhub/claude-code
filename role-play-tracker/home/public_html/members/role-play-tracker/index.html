@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light only">
+<meta name="robots" content="noindex, nofollow">
+<title>Role Play Tracker | DreamHub E3</title>
+<meta name="theme-color" content="#24333A">
+<link rel="icon" href="/images/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/members/e3-toolkit.css">
+<style>
+:root{--slate:#24333A;--taupe:#B9AFA7;--bg:#F4F2EF;--line:#E2DDD8;--muted:#5C6870;--tile:#F4F2EF;--hover:#EFEAE5;--green:#17563A;--greenbg:#E8F3EC;--red:#8A1C14;--redbg:#FDECEA;--amber:#6B4600;--amberbg:#FFF4E0;--amberline:#F0D9A8}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--slate);font:400 16px/1.5 "DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+:focus-visible{outline:3px solid var(--taupe);outline-offset:2px;border-radius:8px}
+main{max-width:64rem;margin:0 auto;padding:16px 16px 80px;display:flex;flex-direction:column;gap:14px}
+[hidden]{display:none !important}
+button,input,select,textarea{font:inherit;color:inherit}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 4px 18px rgba(36,51,58,.06)}
+.card h2{margin:0 0 4px;font:600 1.05rem Poppins,sans-serif}
+.card h3{margin:14px 0 6px;font:600 .95rem Poppins,sans-serif}
+.hint{margin:4px 0 0;font-size:.86rem;color:var(--muted)}
+.banner{padding:12px 14px;border-radius:12px;font-size:.93rem;margin:10px 0 0}
+.banner.warn{background:var(--amberbg);color:var(--amber);border:1px solid var(--amberline)}
+.banner.good{background:var(--greenbg);color:var(--green)}
+.err{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--redbg);color:var(--red);font-size:.92rem}
+label.f{display:block;font-weight:600;font-size:.9rem;margin:12px 0 5px}
+input[type=text],input[type=search],input[type=number],input[type=date],select,textarea{width:100%;min-height:46px;padding:0 13px;border:1px solid #CFC8C1;border-radius:12px;background:#fff}
+textarea{padding:10px 13px;min-height:80px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--taupe);box-shadow:0 0 0 3px rgba(185,175,167,.45)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:600px){.two{grid-template-columns:1fr}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:500;font-size:15px;cursor:pointer;white-space:nowrap;text-decoration:none;color:var(--slate)}
+.btn:hover{background:var(--hover)}.btn.primary{background:var(--slate);border-color:var(--slate);color:#fff}.btn.primary:hover{background:#33464F}
+.btn.danger{border-color:#E3B9B5;color:var(--red)}.btn.danger:hover{background:var(--redbg)}.btn.small{min-height:38px;padding:0 12px;font-size:14px}.btn[disabled]{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.bar2{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}.tab{min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:999px;background:#fff;font-weight:600;font-size:15px;cursor:pointer;color:var(--slate)}.tab[aria-selected=true]{background:var(--slate);border-color:var(--slate);color:#fff}
+.pane{display:flex;flex-direction:column;gap:14px}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;margin-left:6px;vertical-align:middle;background:#EEE9E4}
+.pill.pass{background:var(--greenbg);color:var(--green)}.pill.fail,.pill.rejected{background:var(--redbg);color:var(--red)}.pill.pending,.pill.progress{background:var(--amberbg);color:var(--amber)}.pill.ext{background:#E6EEF8;color:#1F4E8C}
+.topic{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px}
+.topic .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.topic .nm{font:600 1rem Poppins,sans-serif}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}.stat{background:var(--tile);border-radius:12px;padding:6px 12px}.stat b{display:block;font:700 1.1rem Poppins,sans-serif}.stat span{font-size:.78rem;color:var(--muted)}
+.sess{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}
+.sess:first-of-type{border-top:0}
+.bars{display:flex;flex-direction:column;gap:6px;margin-top:8px}.barrow{display:grid;grid-template-columns:9rem 1fr 3rem;gap:8px;align-items:center;font-size:.9rem}.track{height:10px;background:#EEE9E4;border-radius:99px;overflow:hidden}.fill{height:100%;background:var(--slate)}.fill.low{background:#B45309}
+@media(max-width:480px){.barrow{grid-template-columns:7rem 1fr 2.6rem}}
+.tablewrap{overflow-x:auto;margin-top:10px;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{background:var(--tile);font-weight:600;white-space:nowrap}tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:center;white-space:nowrap}
+.cellp{color:var(--green);font-weight:700}.cellg{color:#8a6a00;font-weight:600}.celln{color:#B9AFA7}
+.flag{display:block;font-size:.8rem;color:var(--amber)}
+.skill{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;background:#fff}
+.skill .hd{display:flex;gap:8px;align-items:baseline;justify-content:space-between}
+.skill .hd b{font:600 1rem Poppins,sans-serif}.skill .val{font:700 1.4rem Poppins,sans-serif;min-width:2.5rem;text-align:right}
+.bands{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.band{display:flex;gap:10px;text-align:left;align-items:flex-start;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;min-height:44px}
+.band .r{font-weight:700;min-width:3.6rem}.band .t{font-size:.9rem;color:var(--muted)}
+.band[aria-pressed=true]{border-color:var(--slate);background:var(--hover)}
+.nums{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.nums button{min-width:46px;min-height:46px;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:700;cursor:pointer}
+.nums button[aria-pressed=true]{background:var(--slate);color:#fff;border-color:var(--slate)}
+.tl{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.totalbar{position:sticky;bottom:0;margin-top:12px;background:var(--slate);color:#fff;border-radius:14px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;z-index:3}
+.totalbar b{font:700 1.3rem Poppins,sans-serif}
+.linkbox{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--tile);border-radius:12px;padding:10px 12px;margin-top:10px}.linkbox code{flex:1 1 14rem;font-size:.8rem;overflow-wrap:anywhere}
+.cmt{background:var(--tile);border-radius:10px;padding:8px 12px;margin-top:6px;font-size:.92rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.empty{text-align:center;color:var(--muted);padding:26px 12px;background:#fff;border:1px dashed var(--line);border-radius:14px}
+dialog{border:0;padding:0;background:#fff;color:var(--slate);border-radius:18px;width:min(60rem,calc(100% - 20px));max-height:calc(100dvh - 20px);box-shadow:0 24px 60px rgba(36,51,58,.35)}dialog::backdrop{background:rgba(36,51,58,.5)}
+.dh{display:flex;gap:12px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:4;border-radius:18px 18px 0 0}.dh .t{flex:1;min-width:0}.dh h2{margin:0;font:700 1.1rem/1.2 Poppins,sans-serif;overflow-wrap:anywhere}
+.x{flex:none;width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;font-size:20px;line-height:1}
+.db{padding:16px 18px 22px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);max-width:min(92vw,30rem);padding:12px 18px;border-radius:12px;background:var(--slate);color:#fff;font-weight:500;font-size:.95rem;z-index:1000;box-shadow:0 8px 24px rgba(0,0,0,.25)}.toast.bad{background:var(--red)}
+.sr{position:absolute;left:-9999px}
+.skillfield{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px}
+.bandrow{display:grid;grid-template-columns:4rem 4rem 1fr auto;gap:6px;margin-top:6px;align-items:center}@media(max-width:560px){.bandrow{grid-template-columns:3.5rem 3.5rem 1fr}.bandrow .btn{grid-column:1/-1}}
+@media print{body>*:not(dialog){display:none !important}dialog{position:static;box-shadow:none;width:auto;max-height:none}dialog::backdrop{display:none}.dh .x,.noprint{display:none !important}.db{overflow:visible}}
+</style>
+</head>
+<body>
+<div class="e3-bar">
+  <a href="/members/"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>E3 Toolkit</a>
+  <span class="e3-brand">Dream<span>Hub</span> E3</span>
+</div>
+<div class="topbar">
+  <h1>Role Play Tracker<small>Score role plays against the rubric and follow each agent, topic by topic, until they pass.</small></h1>
+  <div class="who" id="who"></div>
+</div>
+<main>
+  <p class="sr" id="status" role="status" aria-live="polite"></p>
+  <div id="app"><p class="hint">Loading&hellip;</p></div>
+</main>
+<div id="toast" class="toast" role="status" hidden></div>
+<dialog id="dlg" aria-labelledby="dlgTitle"></dialog>
+
+<script>
+(function () {
+'use strict';
+/* Every word the page shows lives here, so a Chinese version can be added later without touching the logic. */
+var T = {
+  tabMine: 'My role plays', tabTeam: 'Team', tabScore: 'Score a session', tabSettings: 'Settings',
+  loading: 'Loading…', noMine: 'No role plays yet. When a leader scores your first one it will show here.',
+  passed: 'Passed', inProgress: 'In progress', notScored: 'Waiting for confirmation', pending: 'Pending confirmation', rejected: 'Rejected', outside: 'Outside evaluator',
+  best: 'Best', latest: 'Latest', sessions: 'sessions', weakest: 'Your weakest skill so far', weakestHint: 'The average of all your confirmed scores, as a share of the full marks.',
+  open: 'Open', details: 'Details', close: 'Close', save: 'Save', cancel: 'Cancel', copy: 'Copy', saving: 'Saving…',
+  chooseScore: 'Choose a score for', orNotAssessed: 'or tap Not assessed.', notAssessed: 'Not assessed', addNote: '+ Add a note', total: 'Total', toPass: 'points to pass', passMark: 'Pass mark',
+  warnNew: 'is not passed yet (best {best} / 100, pass mark {pass}). We advise passing it first. You can still continue.',
+  saved: 'Saved.', copied: 'Copied.', needAgent: 'Choose the agent.', needTopic: 'Choose the topic.',
+  inviteTitle: 'Link for an outside evaluator', inviteHint: 'Send this link to a leader outside the team. It works once, for 7 days, and only for this session. They type their name and phone number, score, and submit. They cannot see anything else. Their scores wait for your leader to confirm them.'
+};
+var API = '/members/api/roleplay.php', D = null, tab = null, SKIP = null;
+var $ = function (s, r) { return (r || document).querySelector(s); };
+var dlg = $('#dlg');
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function toast(msg, bad) { var t = $('#toast'); t.textContent = msg; t.className = 'toast' + (bad ? ' bad' : ''); t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { t.hidden = true; }, 4200); $('#status').textContent = msg; }
+function req(method, body, query) {
+  var h = { 'Accept': 'application/json' };
+  if (method !== 'GET') { h['Content-Type'] = 'application/json'; h['X-Requested-With'] = 'fetch'; }
+  return fetch(API + (query || ''), { method: method, headers: h, credentials: 'same-origin', body: body ? JSON.stringify(body) : undefined })
+    .catch(function () { throw new Error('Could not reach the server. Check your connection and try again.'); })
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) { var e = new Error(d.error || 'Something went wrong (HTTP ' + r.status + ').'); e.status = r.status; throw e; } return d; }); });
+}
+function copy(text, what) { (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { toast((what || 'Link') + ' copied.'); }, function () { window.prompt('Copy this:', text); }); }
+var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function fmtDate(d) { var p = String(d || '').split('-'); return p.length === 3 ? (+p[2]) + ' ' + MON[+p[1] - 1] + ' ' + p[0] : (d || ''); }
+function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function sc(x) { return x == null ? '–' : (x % 1 === 0 ? String(x) : x.toFixed(1)); }
+function name(s) { return esc(s.name_zh ? s.name_zh + ' ' + s.name_en : s.name_en); }
+
+/* ---------- start ---------- */
+function load() { return req('GET').then(function (d) { D = d; $('#who').textContent = 'Signed in as ' + d.me.name + (d.me.super ? ' (super admin)' : ''); render(); }); }
+function tabs() {
+  var t = [];
+  if (D.me.is_agent || (D.mine && D.mine.topics.length)) t.push(['mine', T.tabMine]);
+  if (D.team) t.push(['team', T.tabTeam]);
+  if (D.me.can_score) t.push(['score', T.tabScore]);
+  if (D.me.super) t.push(['settings', T.tabSettings]);
+  return t;
+}
+function render() {
+  var ts = tabs(), app = $('#app');
+  if (!ts.length) { app.innerHTML = '<div class="empty"><b>Nothing to show yet</b><br>Role plays are scored by leaders. Once yours is scored, you will see your results here.</div>'; return; }
+  try { var s0 = sessionStorage.getItem('rp.tab'); if (!tab && s0) tab = s0; } catch (e) {}
+  if (!ts.some(function (t) { return t[0] === tab; })) tab = ts[0][0];
+  app.innerHTML = '<div class="tabs" role="tablist">' + ts.map(function (t) { return '<button class="tab" role="tab" data-tab="' + t[0] + '" aria-selected="' + (t[0] === tab) + '">' + esc(t[1]) + (t[0] === 'team' && D.pending.length ? ' (' + D.pending.length + ')' : '') + '</button>'; }).join('') + '</div>' +
+    pendingCard() + '<div id="pane" class="pane"></div>';
+  app.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { tab = b.dataset.tab; try { sessionStorage.setItem('rp.tab', tab); } catch (e) {} render(); }; });
+  app.querySelectorAll('[data-sess]').forEach(function (b) { b.onclick = function () { openSession(+b.dataset.sess); }; });
+  var p = $('#pane');
+  if (tab === 'mine') drawMine(p); else if (tab === 'team') drawTeam(p); else if (tab === 'score') drawScore(p); else drawSettings(p);
+}
+function pendingCard() {
+  if (!D.pending.length) return '';
+  return '<div class="card"><h2>Waiting for you to confirm</h2><p class="hint">Outside leaders scored these. They only count once you confirm them.</p>' + D.pending.map(function (p) {
+    return '<div class="sess"><div><b>' + esc(p.by) + '</b> <span class="pill ext">' + T.outside + '</span> scored <b>' + esc(p.agent) + '</b> on ' + esc(p.topic) + ': ' + p.total + ' / ' + p.max + '<div class="hint">' + fmtDate(p.date) + '</div></div><button class="btn small primary" data-sess="' + p.session_id + '">Review</button></div>';
+  }).join('') + '</div>';
+}
+
+/* ---------- dialogs ---------- */
+function openDlg(title, sub, html) {
+  dlg.innerHTML = '<div class="dh"><div class="t"><h2 id="dlgTitle">' + esc(title) + '</h2>' + (sub ? '<div class="hint">' + esc(sub) + '</div>' : '') + '</div><button class="x" type="button" aria-label="Close">×</button></div><div class="db">' + html + '</div>';
+  $('.x', dlg).onclick = function () { dlg.close(); }; if (!dlg.open) dlg.showModal(); return $('.db', dlg);
+}
+dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+
+/* ---------- my role plays / one agent ---------- */
+function chart(sessions, pass) {
+  var pts = sessions.filter(function (s) { return s.score != null; });
+  if (pts.length < 1) return '';
+  var W = 280, H = 80, pad = 8, n = pts.length;
+  var x = function (i) { return n === 1 ? W / 2 : pad + i * (W - 2 * pad) / (n - 1); }, y = function (v) { return H - pad - v * (H - 2 * pad) / 100; };
+  var line = pts.map(function (p, i) { return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(p.score).toFixed(1); }).join(' ');
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="max-width:320px" role="img" aria-label="Scores over time against the pass mark of ' + pass + '"><line x1="0" x2="' + W + '" y1="' + y(pass) + '" y2="' + y(pass) + '" stroke="#17563A" stroke-dasharray="4 3"/><text x="' + (W - 2) + '" y="' + (y(pass) - 3) + '" font-size="9" fill="#17563A" text-anchor="end">' + pass + '</text><path d="' + line + '" fill="none" stroke="#24333A" stroke-width="2"/>' +
+    pts.map(function (p, i) { return '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(p.score).toFixed(1) + '" r="3.5" fill="' + (p.passed ? '#17563A' : '#24333A') + '"/>'; }).join('') + '</svg>';
+}
+function agentHtml(a) {
+  if (!a.topics.length) return '<div class="empty">' + esc(T.noMine) + '</div>';
+  var out = a.topics.map(function (t) {
+    var pass = t.sessions.length ? t.sessions[t.sessions.length - 1].pass_mark : 85;
+    return '<div class="topic"><div class="top"><div class="nm">' + esc(t.topic) + (t.passed ? '<span class="pill pass">' + T.passed + '</span>' : '<span class="pill progress">' + T.inProgress + '</span>') + '</div>' +
+      '<div class="stats"><div class="stat"><b>' + sc(t.best) + '</b><span>' + T.best + '</span></div><div class="stat"><b>' + sc(t.latest) + '</b><span>' + T.latest + '</span></div><div class="stat"><b>' + t.count + '</b><span>' + T.sessions + '</span></div></div></div>' +
+      chart(t.sessions, pass) + t.sessions.slice().reverse().map(function (s) {
+        return '<div class="sess"><div>' + fmtDate(s.date) + ' · ' + (s.score == null ? '<span class="pill pending">' + T.notScored + '</span>' : '<b>' + sc(s.score) + '</b> / 100' + (s.passed ? '<span class="pill pass">' + T.passed + '</span>' : '')) + (s.pending && s.score != null ? '<span class="pill pending">+' + s.pending + ' pending</span>' : '') + (s.reflection ? '<div class="hint">“' + esc(s.reflection) + '”</div>' : '') + '</div><button class="btn small" data-sess="' + s.id + '">' + T.details + '</button></div>';
+      }).join('') + '</div>';
+  }).join('');
+  if (a.skills && a.skills.length) {
+    out += '<h3>' + T.weakest + (a.weakest ? ': ' + esc(a.weakest.name_zh ? a.weakest.name_zh + ' ' + a.weakest.name_en : a.weakest.name_en) : '') + '</h3><p class="hint">' + T.weakestHint + '</p><div class="bars">' +
+      a.skills.map(function (s) { return '<div class="barrow"><span>' + esc(s.name_zh || s.name_en) + '</span><div class="track"><div class="fill' + (s.pct < 60 ? ' low' : '') + '" style="width:' + s.pct + '%"></div></div><b>' + s.pct + '%</b></div>'; }).join('') + '</div>';
+  }
+  return out;
+}
+function drawMine(p) {
+  p.innerHTML = '<div class="card"><h2>My role plays</h2><p class="hint">Your leaders see these results too. A topic is passed when a session reaches ' + D.rubric.pass_mark + ' or more, and it stays passed.</p>' + (D.mine ? agentHtml(D.mine) : '<div class="empty">' + esc(T.noMine) + '</div>') + '</div>';
+  p.querySelectorAll('[data-sess]').forEach(function (b) { b.onclick = function () { openSession(+b.dataset.sess); }; });
+}
+function openAgent(id) {
+  var b = openDlg('Loading…', '', '<p class="hint">' + T.loading + '</p>');
+  req('GET', null, '?agent=' + id).then(function (a) {
+    $('#dlgTitle').textContent = a.agent.name; b.innerHTML = agentHtml(a);
+    b.querySelectorAll('[data-sess]').forEach(function (x) { x.onclick = function () { openSession(+x.dataset.sess); }; });
+  }).catch(function (e) { b.innerHTML = '<div class="err">' + esc(e.message) + '</div>'; });
+}
+
+/* ---------- team ---------- */
+function drawTeam(p) {
+  var used = {}; D.team.agents.forEach(function (a) { Object.keys(a.topics).forEach(function (k) { used[k] = 1; }); });
+  var cols = D.topics.filter(function (t) { return t.active || used[t.id]; });
+  var rows = D.team.agents.map(function (a) {
+    var fl = [];
+    if (a.moved_on.length) fl.push('Moved on without passing: ' + a.moved_on.map(esc).join(', '));
+    if (a.idle) fl.push(a.last_date ? 'No role play in 30 days' : 'No role play yet');
+    if (a.pending) fl.push(a.pending + ' outside score' + (a.pending === 1 ? '' : 's') + ' waiting for you');
+    return '<tr><td><button class="btn small" data-agent="' + a.id + '">' + esc(a.name) + '</button></td>' + cols.map(function (t) {
+      var c = a.topics[t.id];
+      return '<td class="num">' + (!c ? '<span class="celln">–</span>' : c.status === 'passed' ? '<span class="cellp">✓ ' + sc(c.best) + '</span>' : c.best != null ? '<span class="cellg">' + sc(c.best) + '</span>' : '<span class="celln">…</span>') + '</td>';
+    }).join('') + '<td>' + fl.map(function (f) { return '<span class="flag">' + f + '</span>'; }).join('') + '</td></tr>';
+  }).join('');
+  p.innerHTML = '<div class="card"><h2>Your team</h2><p class="hint">✓ passed (best score) · a number = in progress · – not started. Tap a name for their full history.</p>' +
+    (D.team.agents.length ? '<div class="tablewrap"><table><thead><tr><th>Agent</th>' + cols.map(function (t) { return '<th class="num">' + esc(t.name) + '</th>'; }).join('') + '<th>Follow up</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<div class="empty">Nobody in your team can be scored yet.</div>') + '</div>';
+  p.querySelectorAll('[data-agent]').forEach(function (b) { b.onclick = function () { openAgent(+b.dataset.agent); }; });
+}
+
+/* ---------- the score form (used to score, to edit, never for outside evaluators) ---------- */
+function scoreForm(root, rubric, init) {
+  var skills = rubric.skills, val = {}, open = {}, notes = {}, noteOpen = {};
+  skills.forEach(function (s) { val[s.key] = init && init.scores && s.key in init.scores ? init.scores[s.key] : undefined; notes[s.key] = (init && init.notes && init.notes[s.key]) || ''; noteOpen[s.key] = !!notes[s.key]; });
+  function bandOf(s) { var v = val[s.key]; if (v == null) return open[s.key]; for (var i = 0; i < s.bands.length; i++) if (v >= s.bands[i].lo && v <= s.bands[i].hi) return i; return open[s.key]; }
+  function totals() { var t = 0, a = 0, n = 0, m = 0; skills.forEach(function (s) { m += s.max; if (val[s.key] != null && val[s.key] !== undefined) { t += val[s.key]; a += s.max; n++; } }); return { t: t, a: a, n: n, m: m }; }
+  function draw() {
+    root.innerHTML = skills.map(function (s) {
+      var bi = bandOf(s), v = val[s.key], lo, hi;
+      if (s.bands.length && bi != null && s.bands[bi]) { lo = s.bands[bi].lo; hi = s.bands[bi].hi; } else if (!s.bands.length) { lo = 0; hi = s.max; }
+      var nums = '';
+      if (lo != null) { nums = '<div class="nums">'; for (var i = lo; i <= hi; i++) nums += '<button type="button" data-n="' + s.key + ':' + i + '" aria-pressed="' + (v === i) + '">' + i + '</button>'; nums += '</div>'; }
+      return '<div class="skill"><div class="hd"><b>' + name(s) + ' <span class="hint">/ ' + s.max + '</span></b><span class="val">' + (v === undefined ? '–' : v === null ? 'n/a' : v) + '</span></div>' +
+        (s.bands.length ? '<div class="bands">' + s.bands.map(function (b, i) { return '<button type="button" class="band" data-b="' + s.key + ':' + i + '" aria-pressed="' + (bi === i) + '"><span class="r">' + b.lo + '–' + b.hi + '</span><span class="t">' + esc(b.text) + '</span></button>'; }).join('') + '</div>' : '') + nums +
+        '<div class="tl"><button type="button" class="btn small" data-na="' + s.key + '" aria-pressed="' + (v === null) + '"' + (v === null ? ' style="background:var(--amberbg)"' : '') + '>' + T.notAssessed + '</button><button type="button" class="btn small" data-note="' + s.key + '">' + (noteOpen[s.key] ? 'Note' : T.addNote) + '</button></div>' +
+        (noteOpen[s.key] ? '<textarea data-nt="' + s.key + '" maxlength="300" placeholder="A note on ' + esc(s.name_en) + ' (optional)">' + esc(notes[s.key]) + '</textarea>' : '') + '</div>';
+    }).join('') + '<div class="totalbar" id="tb"></div>';
+    root.querySelectorAll('[data-b]').forEach(function (b) { b.onclick = function () { var p = b.dataset.b.split(':'); open[p[0]] = +p[1]; draw(); }; });
+    root.querySelectorAll('[data-n]').forEach(function (b) { b.onclick = function () { var p = b.dataset.n.split(':'); val[p[0]] = +p[1]; draw(); }; });
+    root.querySelectorAll('[data-na]').forEach(function (b) { b.onclick = function () { var k = b.dataset.na; val[k] = val[k] === null ? undefined : null; draw(); }; });
+    root.querySelectorAll('[data-note]').forEach(function (b) { b.onclick = function () { noteOpen[b.dataset.note] = true; draw(); var t = root.querySelector('[data-nt="' + b.dataset.note + '"]'); if (t) t.focus(); }; });
+    root.querySelectorAll('[data-nt]').forEach(function (t) { t.oninput = function () { notes[t.dataset.nt] = t.value; }; });
+    var x = totals(), gap = rubric.pass_mark - x.t;
+    $('#tb', root).innerHTML = '<span>' + T.total + ' <b>' + x.t + '</b> / ' + x.m + '</span><span>' + (gap > 0 ? gap + ' ' + T.toPass + ' (' + T.passMark + ' ' + rubric.pass_mark + ')' : '✓ ' + T.passMark + ' ' + rubric.pass_mark + ' reached') + '</span>' + (x.n && x.n < skills.length ? '<span>' + x.t + ' / ' + x.a + ' on the ' + x.n + ' assessed</span>' : '');
+  }
+  draw();
+  return {
+    scores: function () { var o = {}; for (var i = 0; i < skills.length; i++) { var k = skills[i].key; if (val[k] === undefined) throw new Error(T.chooseScore + ' ' + skills[i].name_en + ', ' + T.orNotAssessed); o[k] = val[k]; } return o; },
+    notes: function () { var o = {}; skills.forEach(function (s) { if (notes[s.key].trim()) o[s.key] = notes[s.key]; }); return o; }
+  };
+}
+
+/* ---------- score a session ---------- */
+var F = { agent: '', topic: '', date: today(), session: '', q: '' };
+function drawScore(p) {
+  var pres = D.presenters.filter(function (x) { return !F.q || x.name.toLowerCase().indexOf(F.q.toLowerCase()) >= 0; });
+  var topics = D.topics.filter(function (t) { return t.active; });
+  p.innerHTML = '<div class="card"><h2>Score a role play</h2><p class="hint">Any leader can score any Team member or Intern. The scores count straight away.</p>' +
+    '<div class="two"><div><label class="f" for="fQ">Find the agent</label><input type="search" id="fQ" placeholder="Type a name" autocomplete="off" value="' + esc(F.q) + '"></div>' +
+    '<div><label class="f" for="fAgent">Agent</label><select id="fAgent"><option value="">Choose…</option>' + pres.map(function (x) { return '<option value="' + x.id + '"' + (String(x.id) === F.agent ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></div></div>' +
+    '<div class="two"><div><label class="f" for="fTopic">Topic</label><select id="fTopic"><option value="">Choose…</option>' + topics.map(function (t) { return '<option value="' + t.id + '"' + (String(t.id) === F.topic ? ' selected' : '') + '>' + esc(t.name) + '</option>'; }).join('') + '</select></div>' +
+    '<div><label class="f" for="fDate">Date of the role play</label><input type="date" id="fDate" value="' + esc(F.date) + '" max="' + today() + '"></div></div>' +
+    '<div id="sessBox"></div><div id="warnBox"></div></div>' +
+    '<div class="card" id="formCard" hidden><div id="sf"></div><label class="f" for="fComment">Comment (optional)</label><textarea id="fComment" maxlength="2000" placeholder="What went well, what to work on"></textarea>' +
+    '<label class="f" for="fTake">Key takeaway (optional, one line)</label><input type="text" id="fTake" maxlength="300">' +
+    '<div class="err" id="fErr" hidden></div><div class="row"><button class="btn primary" id="fSave">Save scores</button></div></div>';
+  var form = null;
+  function ready() { return F.agent && F.topic && F.date; }
+  function refresh() {
+    var fc = $('#formCard'); $('#sessBox').innerHTML = ''; $('#warnBox').innerHTML = '';
+    if (!ready()) { fc.hidden = true; return; }
+    req('GET', null, '?find=1&agent_id=' + F.agent + '&topic_id=' + F.topic + '&date=' + F.date).then(function (r) {
+      var sb = $('#sessBox'); if (!sb) return;
+      if (r.sessions.length) {
+        sb.innerHTML = '<label class="f">This agent already has a role play on this topic and date</label>' + r.sessions.map(function (s) { return '<label class="chk" style="display:flex;gap:8px;margin:6px 0"><input type="radio" name="fSess" value="' + s.id + '"' + (String(s.id) === F.session ? ' checked' : '') + '> <span>Join it (' + s.evaluations + ' evaluator' + (s.evaluations === 1 ? '' : 's') + ' so far)</span></label>'; }).join('') +
+          '<label class="chk" style="display:flex;gap:8px;margin:6px 0"><input type="radio" name="fSess" value=""' + (!F.session ? ' checked' : '') + '> <span>Start a new session</span></label>';
+        sb.querySelectorAll('[name=fSess]').forEach(function (r2) { r2.onchange = function () { F.session = r2.value; warn(); }; });
+      }
+      warn();
+    }).catch(function (e) { toast(e.message, true); });
+    if (!form) { form = scoreForm($('#sf'), D.rubric, null); }
+    fc.hidden = false;
+  }
+  function warn() {
+    if (F.session) { $('#warnBox').innerHTML = ''; return; }
+    req('POST', { action: 'topic_check', agent_id: +F.agent, topic_id: +F.topic }).then(function (r) {
+      var w = $('#warnBox'); if (!w) return;
+      w.innerHTML = r.warning ? '<div class="banner warn"><b>' + esc(r.warning.topic) + '</b> ' + T.warnNew.replace('{best}', sc(r.warning.best)).replace('{pass}', r.warning.pass_mark) + '</div>' : '';
+    }).catch(function () {});
+  }
+  $('#fQ').oninput = function () { F.q = this.value; var pos = this.selectionStart; drawScore(p); var q = $('#fQ'); q.focus(); q.setSelectionRange(pos, pos); };
+  $('#fAgent').onchange = function () { F.agent = this.value; F.session = ''; refresh(); };
+  $('#fTopic').onchange = function () { F.topic = this.value; F.session = ''; refresh(); };
+  $('#fDate').onchange = function () { F.date = this.value; F.session = ''; refresh(); };
+  $('#fSave').onclick = function () {
+    var err = $('#fErr'), btn = $('#fSave'); err.hidden = true;
+    if (!F.agent) { err.textContent = T.needAgent; err.hidden = false; return; }
+    if (!F.topic) { err.textContent = T.needTopic; err.hidden = false; return; }
+    var scores; try { scores = form.scores(); } catch (e) { err.textContent = e.message; err.hidden = false; return; }
+    btn.disabled = true; btn.textContent = T.saving;
+    req('POST', { action: 'add_evaluation', agent_id: +F.agent, topic_id: +F.topic, date: F.date, session_id: F.session ? +F.session : 0, scores: scores, notes: form.notes(), comment: $('#fComment').value, takeaway: $('#fTake').value })
+      .then(function (r) { toast(T.saved); F.session = ''; return load().then(function () { openSession(r.session_id); }); })
+      .catch(function (e) { err.textContent = e.message; err.hidden = false; btn.disabled = false; btn.textContent = 'Save scores'; });
+  };
+  refresh();
+}
+
+/* ---------- one session ---------- */
+function waSummary(v) {
+  var s = v.session, L = ['*Role play: ' + s.agent.name + '*', s.topic + ' · ' + fmtDate(s.date)];
+  L.push('Session score: ' + (v.summary.score == null ? 'not scored yet' : sc(v.summary.score) + ' / 100 (pass mark ' + v.summary.pass_mark + ')' + (v.summary.passed ? ' PASSED' : '')));
+  v.evaluations.forEach(function (e) {
+    if (e.status === 'rejected') return;
+    L.push('', '*' + e.by + (e.external ? ' (outside)' : '') + (e.status === 'pending' ? ' (pending)' : '') + ': ' + e.totals.total + ' / ' + e.totals.max + '*');
+    v.rubric.skills.forEach(function (k) { L.push((k.name_zh || k.name_en) + ' ' + (e.scores[k.key] == null ? 'n/a' : e.scores[k.key] + '/' + k.max)); });
+    if (e.comment) L.push(e.comment); if (e.takeaway) L.push('Takeaway: ' + e.takeaway);
+  });
+  return L.join('\n');
+}
+function openSession(id) {
+  var b = openDlg('Loading…', '', '<p class="hint">' + T.loading + '</p>');
+  req('GET', null, '?session=' + id).then(function (v) { drawSession(v); }).catch(function (e) { b.innerHTML = '<div class="err">' + esc(e.message) + '</div>'; });
+}
+function drawSession(v) {
+  var s = v.session, sm = v.summary, ev = v.evaluations, sk = v.rubric.skills;
+  var sumHtml = sm.score == null ? '<div class="banner warn">No confirmed scores yet.' + (sm.pending ? ' ' + sm.pending + ' waiting for confirmation.' : '') + '</div>'
+    : '<div class="stats"><div class="stat"><b>' + sc(sm.score) + '</b><span>session score / 100</span></div><div class="stat"><b>' + sm.pass_mark + '</b><span>pass mark</span></div><div class="stat"><b>' + (sm.passed ? '✓ Passed' : (Math.ceil(sm.pass_mark - sm.score)) + ' to go') + '</b><span>' + (sm.passed ? 'this session' : 'points to pass') + '</span></div><div class="stat"><b>' + sm.confirmed + '</b><span>confirmed evaluator' + (sm.confirmed === 1 ? '' : 's') + '</span></div></div>' + (sm.pending ? '<div class="banner warn">' + sm.pending + ' outside evaluation' + (sm.pending === 1 ? ' is' : 's are') + ' waiting for confirmation and not in the score yet.</div>' : '');
+  var head = '<tr><th>Skill</th>' + ev.map(function (e) { return '<th class="num">' + esc(e.by) + (e.external ? '<span class="pill ext">' + T.outside + '</span>' : '') + (e.status === 'pending' ? '<span class="pill pending">' + T.pending + '</span>' : e.status === 'rejected' ? '<span class="pill rejected">' + T.rejected + '</span>' : '') + '</th>'; }).join('') + '</tr>';
+  var body = sk.map(function (k) {
+    return '<tr><td>' + name(k) + ' <span class="hint">/ ' + k.max + '</span></td>' + ev.map(function (e) { var x = e.scores[k.key]; return '<td class="num">' + (x == null ? '<span class="celln">n/a</span>' : x) + (e.notes[k.key] ? '<div class="hint" style="text-align:left;max-width:16rem">' + esc(e.notes[k.key]) + '</div>' : '') + '</td>'; }).join('') + '</tr>';
+  }).join('') + '<tr><th>Total</th>' + ev.map(function (e) { return '<th class="num">' + e.totals.total + ' / ' + e.totals.max + (e.totals.unassessed.length ? '<div class="hint">' + e.totals.assessed_total + ' / ' + e.totals.assessed_max + ' on what was assessed</div>' : '') + '</th>'; }).join('') + '</tr>';
+  var texts = ev.map(function (e) {
+    return '<div><b>' + esc(e.by) + '</b>' + (e.phone ? ' <span class="hint">' + esc(e.phone) + '</span>' : '') + (e.updated_at ? ' <span class="hint">edited</span>' : '') + (e.comment ? '<div class="cmt">' + esc(e.comment) + '</div>' : '') + (e.takeaway ? '<div class="cmt"><b>Takeaway:</b> ' + esc(e.takeaway) + '</div>' : '') +
+      '<div class="row noprint" style="margin-top:6px">' + (e.can_confirm ? '<button class="btn small primary" data-dec="confirm:' + e.id + '">Confirm</button><button class="btn small danger" data-dec="reject:' + e.id + '">Reject</button>' : '') + (e.can_edit ? '<button class="btn small" data-edit="' + e.id + '">Edit</button><button class="btn small danger" data-del="' + e.id + '">Delete</button>' : '') + '</div></div>';
+  }).join('');
+  var inv = v.can_invite ? '<div class="noprint"><h3>Outside evaluator</h3><p class="hint">Ask a leader outside the team to score this role play, without a login.</p>' + (v.invites.length ? v.invites.map(function (i) { return '<div class="sess"><div>Link made · ' + (i.state === 'open' ? 'open until ' + fmtDate(String(i.expires_at).slice(0, 10)) : i.state) + '</div>' + (i.state === 'open' ? '<button class="btn small danger" data-rev="' + i.id + '">Cancel link</button>' : '') + '</div>'; }).join('') : '') + '<div class="row"><button class="btn" id="mkInv">Invite an outside evaluator</button></div><div id="invBox"></div></div>' : '';
+  var refl = s.is_agent ? '<div class="noprint"><h3>What I will change next time</h3><div class="two"><input type="text" id="rf" maxlength="300" value="' + esc(s.reflection || '') + '" placeholder="One line"><button class="btn" id="rfSave">Save</button></div></div>' : (s.reflection ? '<div class="cmt"><b>' + esc(s.agent.name) + ' will change:</b> ' + esc(s.reflection) + '</div>' : '');
+  var b = openDlg(s.agent.name + ' · ' + s.topic, fmtDate(s.date) + ' · criteria version ' + v.rubric.version, sumHtml + '<div class="tablewrap"><table><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' + texts + refl + inv +
+    '<div class="row noprint"><button class="btn" id="cpWa">Copy WhatsApp summary</button><button class="btn" id="prn">Print / Save as PDF</button></div>');
+  $('#cpWa', b).onclick = function () { copy(waSummary(v), 'Summary'); };
+  $('#prn', b).onclick = function () { window.print(); };
+  var again = function () { return load().then(function () { openSession(s.id); }); };
+  b.querySelectorAll('[data-dec]').forEach(function (x) { x.onclick = function () { var p = x.dataset.dec.split(':'); req('POST', { action: p[0], id: +p[1] }).then(function () { toast(p[0] === 'confirm' ? 'Confirmed. It now counts.' : 'Rejected.'); return again(); }).catch(function (e) { toast(e.message, true); }); }; });
+  b.querySelectorAll('[data-edit]').forEach(function (x) { x.onclick = function () { editEval(v, ev.filter(function (e) { return e.id === +x.dataset.edit; })[0]); }; });
+  b.querySelectorAll('[data-del]').forEach(function (x) { x.onclick = function () { if (!confirm('Delete these scores? This cannot be undone.')) return; req('POST', { action: 'delete_evaluation', id: +x.dataset.del }).then(function (r) { toast('Deleted.'); return load().then(function () { if (r.session_deleted) dlg.close(); else openSession(s.id); }); }).catch(function (e) { toast(e.message, true); }); }; });
+  b.querySelectorAll('[data-rev]').forEach(function (x) { x.onclick = function () { req('POST', { action: 'revoke_invite', id: +x.dataset.rev }).then(function () { toast('Link cancelled.'); openSession(s.id); }).catch(function (e) { toast(e.message, true); }); }; });
+  var mk = $('#mkInv', b); if (mk) mk.onclick = function () {
+    mk.disabled = true;
+    req('POST', { action: 'create_invite', session_id: s.id }).then(function (r) {
+      var msg = 'Hi, could you score my role play on ' + s.topic + '? Please open this link: ' + r.link + '\nIt works once and expires in 7 days. Thank you!';
+      $('#invBox', b).innerHTML = '<div class="banner good"><b>' + T.inviteTitle + '</b><div class="hint" style="color:inherit">' + T.inviteHint + '</div></div><div class="linkbox"><code>' + esc(r.link) + '</code><button class="btn small" id="cpL">Copy link</button><a class="btn small" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(msg) + '">WhatsApp</a></div><p class="hint">This link is shown only now. If you lose it, cancel it and make a new one.</p>';
+      $('#cpL', b).onclick = function () { copy(r.link); };
+    }).catch(function (e) { toast(e.message, true); }).then(function () { mk.disabled = false; });
+  };
+  var rs = $('#rfSave', b); if (rs) rs.onclick = function () { req('POST', { action: 'set_reflection', session_id: s.id, text: $('#rf', b).value }).then(function () { toast(T.saved); }).catch(function (e) { toast(e.message, true); }); };
+}
+function editEval(v, e) {
+  var b = openDlg('Edit scores · ' + e.by, v.session.agent.name + ' · ' + v.session.topic + ' · ' + fmtDate(v.session.date), '<div id="sf"></div><label class="f" for="eC">Comment</label><textarea id="eC" maxlength="2000">' + esc(e.comment || '') + '</textarea><label class="f" for="eT">Key takeaway</label><input type="text" id="eT" maxlength="300" value="' + esc(e.takeaway || '') + '"><div class="err" id="eErr" hidden></div><div class="row"><button class="btn primary" id="eSave">Save changes</button><button class="btn" id="eBack">Back</button></div><p class="hint">Every change is recorded: who, when, and the old and new scores.</p>');
+  var form = scoreForm($('#sf', b), v.rubric, e);
+  $('#eBack', b).onclick = function () { openSession(v.session.id); };
+  $('#eSave', b).onclick = function () {
+    var err = $('#eErr', b); err.hidden = true; var scores; try { scores = form.scores(); } catch (x) { err.textContent = x.message; err.hidden = false; return; }
+    req('POST', { action: 'update_evaluation', id: e.id, scores: scores, notes: form.notes(), comment: $('#eC', b).value, takeaway: $('#eT', b).value }).then(function () { toast(T.saved); return load().then(function () { openSession(v.session.id); }); }).catch(function (x) { err.textContent = x.message; err.hidden = false; });
+  };
+}
+
+/* ---------- settings (super admin) ---------- */
+function drawSettings(p) {
+  p.innerHTML = '<div class="card"><h2>Topics</h2><p class="hint">Retire a topic to stop new sessions on it. Nothing is deleted, so old sessions keep their topic.</p><div id="tl">' + D.topics.map(function (t) {
+    return '<div class="sess"><div>' + esc(t.name) + (t.active ? '' : ' <span class="pill">Retired</span>') + '</div><div class="bar2"><button class="btn small" data-rn="' + t.id + '">Rename</button><button class="btn small" data-ac="' + t.id + ':' + (t.active ? 0 : 1) + '">' + (t.active ? 'Retire' : 'Bring back') + '</button></div></div>';
+  }).join('') + '</div><div class="two" style="margin-top:12px"><input type="text" id="nt" maxlength="80" placeholder="New topic name"><button class="btn primary" id="ntAdd">Add topic</button></div></div>' +
+    '<div class="card"><h2>Scoring criteria and pass mark</h2><p class="hint">Saving makes a new version (now version ' + D.rubric.version + '). Sessions already scored keep the version they were scored with. The maximum points must add up to 100.</p><div id="ce"></div></div>';
+  var after = function (r) { D.topics = r.topics; drawSettings(p); };
+  p.querySelectorAll('[data-rn]').forEach(function (b) { b.onclick = function () { var t = D.topics.filter(function (x) { return x.id === +b.dataset.rn; })[0]; var n = window.prompt('Topic name', t.name); if (n !== null) req('POST', { action: 'topic_rename', id: t.id, name: n }).then(after).catch(function (e) { toast(e.message, true); }); }; });
+  p.querySelectorAll('[data-ac]').forEach(function (b) { b.onclick = function () { var a = b.dataset.ac.split(':'); req('POST', { action: 'topic_active', id: +a[0], active: a[1] === '1' }).then(after).catch(function (e) { toast(e.message, true); }); }; });
+  $('#ntAdd', p).onclick = function () { req('POST', { action: 'topic_add', name: $('#nt', p).value }).then(function (r) { toast('Topic added.'); after(r); }).catch(function (e) { toast(e.message, true); }); };
+  criteriaEditor($('#ce', p));
+}
+function criteriaEditor(root) {
+  var R = JSON.parse(JSON.stringify(D.rubric.skills)), pass = D.rubric.pass_mark;
+  function sum() { return R.reduce(function (a, s) { return a + (parseInt(s.max, 10) || 0); }, 0); }
+  function draw() {
+    root.innerHTML = R.map(function (s, i) {
+      return '<div class="skillfield"><div class="two"><div><label class="f">Name (English)</label><input type="text" data-f="' + i + ':name_en" value="' + esc(s.name_en) + '" maxlength="60"></div><div><label class="f">Name (中文)</label><input type="text" data-f="' + i + ':name_zh" value="' + esc(s.name_zh) + '" maxlength="60"></div></div>' +
+        '<label class="f">Maximum points</label><input type="number" min="1" max="100" data-f="' + i + ':max" value="' + esc(s.max) + '" style="max-width:8rem"><label class="f">Score bands (from, to, what it means)</label>' +
+        s.bands.map(function (b, j) { return '<div class="bandrow"><input type="number" min="0" data-b="' + i + ':' + j + ':lo" value="' + esc(b.lo) + '"><input type="number" min="0" data-b="' + i + ':' + j + ':hi" value="' + esc(b.hi) + '"><input type="text" data-b="' + i + ':' + j + ':text" value="' + esc(b.text) + '" maxlength="200"><button class="btn small danger" data-rb="' + i + ':' + j + '">Remove</button></div>'; }).join('') +
+        '<div class="row"><button class="btn small" data-ab="' + i + '">+ Add a band</button><button class="btn small danger" data-rs="' + i + '"' + (R.length < 2 ? ' disabled' : '') + '>Remove this skill</button></div></div>';
+    }).join('') + '<div class="row"><button class="btn" id="addSk">+ Add a skill</button></div><div class="two"><div><label class="f" for="pm">Pass mark (out of 100)</label><input type="number" id="pm" min="1" max="100" value="' + esc(pass) + '"></div></div>' +
+      '<div class="banner ' + (sum() === 100 ? 'good' : 'warn') + '" id="sumBox">Maximum points add up to <b>' + sum() + '</b>' + (sum() === 100 ? ' ✓' : ' (must be 100)') + '</div><div class="err" id="ceErr" hidden></div><div class="row"><button class="btn primary" id="ceSave">Save as a new version</button></div>';
+    root.querySelectorAll('[data-f]').forEach(function (x) { x.oninput = function () { var p = x.dataset.f.split(':'); R[+p[0]][p[1]] = p[1] === 'max' ? parseInt(x.value, 10) || 0 : x.value; var sb = $('#sumBox', root); sb.className = 'banner ' + (sum() === 100 ? 'good' : 'warn'); sb.innerHTML = 'Maximum points add up to <b>' + sum() + '</b>' + (sum() === 100 ? ' ✓' : ' (must be 100)'); }; });
+    root.querySelectorAll('[data-b]').forEach(function (x) { x.oninput = function () { var p = x.dataset.b.split(':'); R[+p[0]].bands[+p[1]][p[2]] = p[2] === 'text' ? x.value : (parseInt(x.value, 10) || 0); }; });
+    root.querySelectorAll('[data-rb]').forEach(function (x) { x.onclick = function () { var p = x.dataset.rb.split(':'); R[+p[0]].bands.splice(+p[1], 1); draw(); }; });
+    root.querySelectorAll('[data-ab]').forEach(function (x) { x.onclick = function () { R[+x.dataset.ab].bands.push({ lo: 0, hi: 0, text: '' }); draw(); }; });
+    root.querySelectorAll('[data-rs]').forEach(function (x) { x.onclick = function () { if (confirm('Remove this skill from the new version? Old sessions keep it.')) { R.splice(+x.dataset.rs, 1); draw(); } }; });
+    $('#addSk', root).onclick = function () { R.push({ key: 'sk' + Date.now().toString(36), name_en: '', name_zh: '', max: 0, bands: [] }); draw(); };
+    $('#pm', root).oninput = function () { pass = this.value; };
+    $('#ceSave', root).onclick = function () {
+      var err = $('#ceErr', root); err.hidden = true;
+      req('POST', { action: 'save_rubric', pass_mark: pass, skills: R }).then(function (r) { D.rubric = r.rubric; toast('Saved as version ' + r.rubric.version + '.'); drawSettings($('#pane')); }).catch(function (e) { err.textContent = e.message; err.hidden = false; });
+    };
+  }
+  draw();
+}
+
+load().then(function () { var id = parseInt(new URLSearchParams(location.search).get('session') || '', 10); if (id > 0) openSession(id); })
+  .catch(function (e) { $('#app').innerHTML = '<div class="empty"><b>Could not load</b><br>' + esc(e.message) + '<div style="margin-top:12px"><button class="btn" onclick="location.reload()">Try again</button></div></div>'; });
+})();
+</script>
+</body>
+</html>

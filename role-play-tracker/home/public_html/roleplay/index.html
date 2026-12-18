@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light only">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Score a role play | DreamHub E3</title>
+<meta name="theme-color" content="#24333A">
+<style>
+/* Inline on purpose: this page is outside the members login, so it cannot load /members/e3-toolkit.css. */
+:root{--slate:#24333A;--taupe:#B9AFA7;--bg:#F4F2EF;--line:#E2DDD8;--muted:#5C6870;--tile:#F4F2EF;--hover:#EFEAE5;--green:#17563A;--greenbg:#E8F3EC;--red:#8A1C14;--redbg:#FDECEA;--amber:#6B4600;--amberbg:#FFF4E0}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--slate);font:400 16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
+:focus-visible{outline:3px solid var(--taupe);outline-offset:2px;border-radius:8px}
+header{background:var(--slate);color:#fff;padding:14px 16px}
+header .in{max-width:44rem;margin:0 auto}
+header b{font-size:1.05rem}header span{display:block;font-size:.85rem;opacity:.8}
+main{max-width:44rem;margin:0 auto;padding:16px 16px 90px}
+[hidden]{display:none !important}
+button,input,textarea{font:inherit;color:inherit}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px;box-shadow:0 4px 18px rgba(36,51,58,.06)}
+h1{font-size:1.25rem;margin:0 0 4px}h2{font-size:1.02rem;margin:0}
+.hint{margin:4px 0 0;font-size:.86rem;color:var(--muted)}
+label.f{display:block;font-weight:600;font-size:.9rem;margin:12px 0 5px}
+input[type=text],input[type=tel],textarea{width:100%;min-height:46px;padding:0 13px;border:1px solid #CFC8C1;border-radius:12px;background:#fff}
+textarea{padding:10px 13px;min-height:80px;resize:vertical}
+input:focus,textarea:focus{outline:none;border-color:var(--taupe);box-shadow:0 0 0 3px rgba(185,175,167,.45)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:600;font-size:15px;cursor:pointer}
+.btn.primary{background:var(--slate);border-color:var(--slate);color:#fff}.btn.small{min-height:40px;font-size:14px;padding:0 12px;font-weight:500}.btn[disabled]{opacity:.5;cursor:not-allowed}
+.err{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--redbg);color:var(--red);font-size:.92rem}
+.skill{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:12px}
+.hd{display:flex;gap:8px;align-items:baseline;justify-content:space-between}.hd b{font-size:1rem}.val{font-size:1.4rem;font-weight:700;min-width:2.5rem;text-align:right}
+.bands{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.band{display:flex;gap:10px;text-align:left;align-items:flex-start;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;min-height:44px}
+.band .r{font-weight:700;min-width:3.6rem}.band .t{font-size:.9rem;color:var(--muted)}.band[aria-pressed=true]{border-color:var(--slate);background:var(--hover)}
+.nums{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.nums button{min-width:46px;min-height:46px;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:700;cursor:pointer}
+.nums button[aria-pressed=true]{background:var(--slate);color:#fff;border-color:var(--slate)}
+.tl{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.totalbar{position:sticky;bottom:0;margin-top:14px;background:var(--slate);color:#fff;border-radius:14px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
+.totalbar b{font-size:1.3rem}
+.big{text-align:center;padding:30px 16px}.big .ic{font-size:2.4rem}
+.priv{font-size:.82rem;color:var(--muted);margin-top:10px}
+</style>
+</head>
+<body>
+<header><div class="in"><b>DreamHub E3</b><span>Role play scoring</span></div></header>
+<main>
+  <div id="app"><div class="card"><p class="hint">Loading&hellip;</p></div></div>
+</main>
+<script>
+(function () {
+'use strict';
+var $ = function (s, r) { return (r || document).querySelector(s); };
+var app = $('#app');
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function fmtDate(d) { var p = String(d || '').split('-'); return p.length === 3 ? (+p[2]) + ' ' + MON[+p[1] - 1] + ' ' + p[0] : (d || ''); }
+function post(url, body) {
+  return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'fetch', 'Accept': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(body) })
+    .catch(function () { throw new Error('Could not reach the server. Check your connection and try again.'); })
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) { var e = new Error(d.error || 'Something went wrong (HTTP ' + r.status + ').'); e.status = r.status; throw e; } return d; }); });
+}
+function stop(icon, title, text) { app.innerHTML = '<div class="card big"><div class="ic" aria-hidden="true">' + icon + '</div><h1>' + esc(title) + '</h1><p class="hint">' + esc(text) + '</p></div>'; }
+
+/* The code is read once, then taken out of the address bar so it is not kept in history or shared by accident. */
+var code = (new URLSearchParams(location.search).get('k') || '').trim();
+try { if (code) history.replaceState(null, '', location.pathname); } catch (e) {}
+if (!code) { stop('🔗', 'This link is not valid', 'Please open the full link that was sent to you.'); return; }
+
+post('api/info.php', { code: code }).then(show).catch(function (e) {
+  if (e.status === 410) stop('⌛', 'This link cannot be used', e.message);
+  else if (e.status === 404) stop('🔗', 'This link is not valid', 'Please check you opened the whole link, or ask for a new one.');
+  else if (e.status === 429) stop('⏳', 'Too many tries', 'Please wait a few minutes and open the link again.');
+  else stop('⚠️', 'Something went wrong', e.message);
+});
+
+function show(info) {
+  var skills = info.skills, val = {}, open = {}, notes = {}, noteOpen = {}, saving = false;
+  skills.forEach(function (s) { val[s.key] = undefined; notes[s.key] = ''; noteOpen[s.key] = false; });
+  var fields = { name: '', phone: '', comment: '', takeaway: '' };
+  function bandOf(s) { var v = val[s.key]; if (v == null) return open[s.key]; for (var i = 0; i < s.bands.length; i++) if (v >= s.bands[i].lo && v <= s.bands[i].hi) return i; return open[s.key]; }
+  function totals() { var t = 0, a = 0, n = 0, m = 0; skills.forEach(function (s) { m += s.max; if (val[s.key] != null) { t += val[s.key]; a += s.max; n++; } }); return { t: t, a: a, n: n, m: m }; }
+  function bar() { var x = totals(); $('#tb').innerHTML = '<span>Total <b>' + x.t + '</b> / ' + x.m + '</span>' + (x.n && x.n < skills.length ? '<span>' + x.t + ' / ' + x.a + ' on the ' + x.n + ' you assessed</span>' : ''); }
+  function draw(err) {
+    app.innerHTML = '<div class="card"><h1>Score ' + esc(info.agent) + '’s role play</h1><p class="hint">' + esc(info.topic) + ' · ' + esc(fmtDate(info.date)) + '</p>' +
+      '<p class="hint">Thank you for helping. Give a score for each skill, add your name and phone number, and send. You will not be able to see anything else, and this link works only once.</p>' +
+      '<label class="f" for="nm">Your name</label><input type="text" id="nm" maxlength="120" autocomplete="name" value="' + esc(fields.name) + '">' +
+      '<label class="f" for="ph">Your phone number</label><input type="tel" id="ph" maxlength="30" autocomplete="tel" inputmode="tel" value="' + esc(fields.phone) + '"></div>' +
+      '<div class="card">' + skills.map(function (s) {
+        var bi = bandOf(s), v = val[s.key], lo, hi, nums = '';
+        if (s.bands.length && bi != null && s.bands[bi]) { lo = s.bands[bi].lo; hi = s.bands[bi].hi; } else if (!s.bands.length) { lo = 0; hi = s.max; }
+        if (lo != null) { nums = '<div class="nums">'; for (var i = lo; i <= hi; i++) nums += '<button type="button" data-n="' + s.key + ':' + i + '" aria-pressed="' + (v === i) + '">' + i + '</button>'; nums += '</div>'; }
+        return '<div class="skill"><div class="hd"><b>' + esc(s.name_zh ? s.name_zh + ' ' + s.name_en : s.name_en) + ' <span class="hint">/ ' + s.max + '</span></b><span class="val">' + (v === undefined ? '–' : v === null ? 'n/a' : v) + '</span></div>' +
+          (s.bands.length ? '<div class="bands">' + s.bands.map(function (b, i) { return '<button type="button" class="band" data-b="' + s.key + ':' + i + '" aria-pressed="' + (bi === i) + '"><span class="r">' + b.lo + '–' + b.hi + '</span><span class="t">' + esc(b.text) + '</span></button>'; }).join('') + '</div>' : '') + nums +
+          '<div class="tl"><button type="button" class="btn small" data-na="' + s.key + '"' + (v === null ? ' style="background:var(--amberbg)"' : '') + '>Not assessed</button><button type="button" class="btn small" data-note="' + s.key + '">' + (noteOpen[s.key] ? 'Note' : '+ Add a note') + '</button></div>' +
+          (noteOpen[s.key] ? '<textarea data-nt="' + s.key + '" maxlength="300" placeholder="Optional note">' + esc(notes[s.key]) + '</textarea>' : '') + '</div>';
+      }).join('') + '<div class="totalbar" id="tb"></div></div>' +
+      '<div class="card"><label class="f" for="cm">Comment (optional)</label><textarea id="cm" maxlength="2000" placeholder="What went well, what to work on">' + esc(fields.comment) + '</textarea>' +
+      '<label class="f" for="tk">Key takeaway (optional, one line)</label><input type="text" id="tk" maxlength="300" value="' + esc(fields.takeaway) + '">' +
+      (err ? '<div class="err" role="alert">' + esc(err) + '</div>' : '') + '<div style="margin-top:14px"><button class="btn primary" id="go"' + (saving ? ' disabled' : '') + '>' + (saving ? 'Sending…' : 'Send my scores') + '</button></div>' +
+      '<p class="priv">We keep your name, phone number and scores so the agent’s leader can confirm them. They are used for coaching only.</p></div>';
+    app.querySelectorAll('[data-b]').forEach(function (b) { b.onclick = function () { keep(); var p = b.dataset.b.split(':'); open[p[0]] = +p[1]; draw(); }; });
+    app.querySelectorAll('[data-n]').forEach(function (b) { b.onclick = function () { keep(); var p = b.dataset.n.split(':'); val[p[0]] = +p[1]; draw(); }; });
+    app.querySelectorAll('[data-na]').forEach(function (b) { b.onclick = function () { keep(); var k = b.dataset.na; val[k] = val[k] === null ? undefined : null; draw(); }; });
+    app.querySelectorAll('[data-note]').forEach(function (b) { b.onclick = function () { keep(); noteOpen[b.dataset.note] = true; draw(); var t = app.querySelector('[data-nt="' + b.dataset.note + '"]'); if (t) t.focus(); }; });
+    $('#go').onclick = send; bar();
+  }
+  function keep() {
+    var g = function (id) { var e = $(id); return e ? e.value : ''; };
+    fields.name = g('#nm'); fields.phone = g('#ph'); fields.comment = g('#cm'); fields.takeaway = g('#tk');
+    app.querySelectorAll('[data-nt]').forEach(function (t) { notes[t.dataset.nt] = t.value; });
+  }
+  function send() {
+    keep();
+    if (!fields.name.trim()) { draw('Please enter your name.'); $('#nm').focus(); return; }
+    if (!fields.phone.trim()) { draw('Please enter your phone number.'); $('#ph').focus(); return; }
+    var scores = {};
+    for (var i = 0; i < skills.length; i++) { if (val[skills[i].key] === undefined) { draw('Please choose a score for ' + skills[i].name_en + ', or tap Not assessed.'); return; } scores[skills[i].key] = val[skills[i].key]; }
+    var nt = {}; skills.forEach(function (s) { if (notes[s.key].trim()) nt[s.key] = notes[s.key]; });
+    saving = true; draw();
+    post('api/submit.php', { code: code, name: fields.name, phone: fields.phone, scores: scores, notes: nt, comment: fields.comment, takeaway: fields.takeaway })
+      .then(function () { stop('✅', 'Thank you!', 'Your scores were sent to ' + info.agent + '’s leader. This link has now been used, so you can close this page.'); })
+      .catch(function (e) {
+        saving = false;
+        if (e.status === 410) { stop('⌛', 'This link cannot be used', e.message); return; }
+        draw(e.message);
+      });
+  }
+  draw();
+}
+})();
+</script>
+</body>
+</html>

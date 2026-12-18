@@ -22,6 +22,7 @@ A new tool needs a line in `private/lib/tools.php` (the tool catalog, outside `p
 | `agency-report/` | `members/agency-report/` (tool key `agency-report`) | yes |
 | `legacy-planner/` | `members/legacy-planner/` | yes (from `/members/apps.js`) |
 | `monthly-report/` | `members/monthly-report/` | yes (from `/members/apps.js`) |
+| `role-play-tracker/` | `members/role-play-tracker/` (tool key `role-play-tracker`), plus the public outside-evaluator page `roleplay/` and `roleplay/api/` directly under `public_html` | members folder: yes (from `/members/apps.js`). Public `roleplay/` folder: **not yet confirmed** by the owner; check that Cloudflare does not cover it |
 | `ai-coach/`, `scientific-calculator/`, `qr-resized/` | not listed in `/members/apps.js`: ask the owner | no |
 
 `/members/apps.js` is the list of tools and their folders (`/members/<folder>/`). Each tool's `key` ties it to Members & Access and `private/lib/tools.php`, so a new tool also needs its key added there.
