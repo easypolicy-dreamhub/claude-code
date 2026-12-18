@@ -101,8 +101,8 @@ In `api.php`: `list($config, $pdo, $me) = boot_member_request();`, then `can_use
 
 Members & Access gives each member labels: **team members, admin, training committee, tester, interns**. **OPEN:** the developer does not know where labels are stored (a column, a separate table, a function in `private/lib/members.php` or `tools.php`). Ask the owner to paste the relevant part before writing the label check. Do not guess names.
 
-Owner's decision: **only members with the Team Members label take part.** Admin, training committee, tester and intern labels alone do not let someone score or be scored.
-- **Can be scored:** active members with the Team Members label.
+Owner's decision: **Team Members and Interns can be scored. Only Team Members can score.** Admin, training committee and tester labels alone do not let someone score or be scored.
+- **Can be scored:** active members with the Team Members label **or the Interns label** (owner's rule, 18 Dec 2026). Interns appear in the presenter picker, the Team table and the visibility rules like any agent. An intern never scores anyone (they are not leaders). Keep the allowed labels in one constant (`RP_SCORED_LABELS`) so it can change.
 - **Can score (inside):** active Team Members who are a leader, plus the Super Admin. A member never scores themselves. Two kinds of leader (owner's definition):
   - **Official leader:** rank **UM** (Unit Manager) or **GM** (Group Manager). Owner confirmed these are the manager levels. Other ranks (CA/LIA, SM, AGT, R.AGT) are not official leaders, though any of them can be an unofficial leader.
   - **Unofficial leader / recruiter (IO):** has at least one agent under them in the tree (`downline_ids` not empty).
@@ -143,7 +143,7 @@ Owner's decision: **only members with the Team Members label take part.** Admin,
    - Table: agents down the side, topics across the top, each cell Passed / best score / not started.
    - Flags: "moved to a new topic without passing", "no role play in 30 days", "outside evaluation waiting for your confirmation".
 3. **Score a session** (inside evaluator, on a phone)
-   - Pick agent (same-team members), topic (preset list), date. Join an existing session of that agent and topic on that date, or start a new one.
+   - Pick agent (active Team Members and Interns), topic (preset list), date. Join an existing session of that agent and topic on that date, or start a new one.
    - Six skill cards: tap a band, then a number inside it, or "Not assessed". Band text shows under the chosen score. Optional note per skill.
    - Live total, gap to 85, comment, key takeaway. Save.
 4. **Session page**
