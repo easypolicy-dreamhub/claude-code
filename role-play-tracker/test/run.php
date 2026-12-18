@@ -198,8 +198,8 @@ $sTop = rp_add_evaluation($pdo, $map, $M(1), ['agent_id' => 20, 'scores' => $lo]
 $iT = rp_create_invite($pdo, $config, $map, $M(1), $sTop, $NOW); preg_match('/k=([a-f0-9]{64})/', $iT['link'], $mT);
 rp_public_submit($pdo, $config, $mailer, $mT[1], ['name' => 'Zed'] + $sub, $NOW);
 ok('an agent with no upline: the super admin is emailed', count($mailer->sent) === 1 && $mailer->sent[0]['to'] === 'owner@test.local');
-for ($i = 0; $i < RP_MAX_OPEN_INVITES; $i++) { try { rp_create_invite($pdo, $config, $map, $M(1), $sTop, $NOW); } catch (HttpError $e) { break; } }
-refuses('a session cannot collect endless open links', 429, fn () => rp_create_invite($pdo, $config, $map, $M(1), $sTop, $NOW));
+ok('a third evaluator place can be filled by an outside link', is_array(rp_create_invite($pdo, $config, $map, $M(1), $sTop, $NOW)));
+refuses('a session cannot collect more than three evaluators (scores and open links together)', 409, fn () => rp_create_invite($pdo, $config, $map, $M(1), $sTop, $NOW));
 
 /* ---- 11. reflection */
 refuses('refuse: Uma writing the agent\'s reflection', 403, fn () => rp_set_reflection($pdo, $M(3), $sess, 'x'));
@@ -238,11 +238,11 @@ rp_add_evaluation($pdo, $map, $M(7), ['agent_id' => 5, 'date' => '2026-03-20', '
 rp_add_evaluation($pdo, $map, $M(7), ['agent_id' => 5, 'topic_id' => 2, 'date' => '2026-03-21', 'scores' => $lo] + $base, $NOW);  // Sharon moved on to Medical
 $tt = rp_team_table($pdo, $map, $M(3), $NOW)['agents'];
 $names = array_column($tt, 'name');
-ok('Uma\'s team table: her downline only (Ahmad, Sharon, Ivy), never Sam or the tester', $names === ['Ahmad', 'Ivy Intern', 'Sharon']);
-$sh = $tt[2];
+ok('Uma\'s team table: her Team downline only (Ahmad, Sharon), never Sam or the tester; Ivy is in the interns list', $names === ['Ahmad', 'Sharon'] && array_column(rp_team_table($pdo, $map, $M(3), $NOW)['interns'], 'name') === ['Ivy Intern']);
+$sh = $tt[1];
 ok('moved on without passing is flagged for Sharon; Ahmad has had no role play (idle)', $sh['moved_on'] === ['Income Protection'] && $sh['idle'] === false && $tt[0]['idle'] === true);
 ok('table cells carry the status and best score', $sh['topics'][1]['status'] === 'progress' && $sh['topics'][1]['best'] === 72.0);
-ok('an agent with nobody below has no team table; the super admin sees everyone scoreable', rp_team_table($pdo, $map, $M(8), $NOW) === null && count(rp_team_table($pdo, $map, $M(1), $NOW)['agents']) === 8);
+ok('an agent with nobody below has no team table; the super admin sees everyone scoreable', rp_team_table($pdo, $map, $M(8), $NOW) === null && count(rp_team_table($pdo, $map, $M(1), $NOW)['agents']) === 7 && count(rp_team_table($pdo, $map, $M(1), $NOW)['interns']) === 1);
 $ov = rp_overview($pdo, $map, $M(5));
 ok('first screen for an agent: her own results, no scoring list, no team', $ov['mine'] !== null && $ov['team'] === null && $ov['presenters'] === [] && $ov['me']['can_score'] === false && $ov['me']['is_agent'] === true);
 $ov2 = rp_overview($pdo, $map, $M(1));
@@ -261,6 +261,86 @@ ok('Role Play Tracker: Coaching group, folder role-play-tracker, not locked, not
 ok('the gate maps /members/role-play-tracker/ to the tool', (tool_for_path('role-play-tracker/index.html')['key'] ?? '') === 'role-play-tracker');
 ok('not ticked: refused; ticked: allowed; super admin: always', !can_use_tool($pdo, $M(5), RP_TOOL_KEY) && (function () use ($pdo, $map) { $pdo->exec("INSERT INTO tool_access (member_id, tool_key) VALUES (5, 'role-play-tracker')"); return can_use_tool($pdo, $map[5], RP_TOOL_KEY); })() && can_use_tool($pdo, $M(1), RP_TOOL_KEY));
 ok('every other tool key is still there, in the same order', array_slice(array_column($cat, 'key'), 0, 4) === ['panel-finder', 'great-journey-finder', 'client-portal', 'protection-needs'] && in_array('mock-exam', array_column($cat, 'key'), true) && end($cat)['key'] === 'moments');
+
+/* ---- 17. update 1: three evaluators at most, outside requests, interns ---- */
+$pdo->exec('DELETE FROM rp_evaluations'); $pdo->exec('DELETE FROM rp_sessions'); $pdo->exec('DELETE FROM rp_invites');
+$pdo->exec("INSERT INTO members (id, name, email, member_type, rank_label, upline_id, is_admin, is_active) VALUES (21, 'Nina Intern', 'nina@test.local', 'intern', 'agent', NULL, 0, 1)");
+$map = rp_apply_intern_links($pdo, load_member_map($pdo));
+$E = static fn (int $by, array $extra = []): array => rp_add_evaluation($pdo, $map, $M($by), ['agent_id' => 5, 'topic_id' => 1, 'date' => '2026-03-21', 'scores' => $lo] + $extra, $NOW);
+$c = $E(3)['session_id'];
+$E(7, ['session_id' => $c]); $E(2, ['session_id' => $c]);
+refuses('a fourth inside evaluator is refused (three at most)', 409, fn () => $E(1, ['session_id' => $c]));
+$c2 = $E(3, ['date' => '2026-03-22'])['session_id'];
+$link = rp_create_invite($pdo, $config, $map, $M(3), $c2, $NOW); preg_match('/k=([a-f0-9]{64})/', $link['link'], $lk);
+$E(7, ['session_id' => $c2, 'date' => '2026-03-22']);
+refuses('two scores plus one open link fill the three places', 409, fn () => $E(2, ['session_id' => $c2]));
+$iid = (int)$pdo->query("SELECT id FROM rp_invites WHERE session_id = $c2")->fetchColumn();
+rp_revoke_invite($pdo, $map, $M(3), $iid);
+ok('cancelling the link frees the place', is_array($E(2, ['session_id' => $c2])));
+$c3 = $E(3, ['date' => '2026-03-23'])['session_id'];
+$l3 = rp_create_invite($pdo, $config, $map, $M(3), $c3, $NOW); preg_match('/k=([a-f0-9]{64})/', $l3['link'], $k3);
+rp_public_submit($pdo, $config, $mailer, $k3[1], ['name' => 'Olly'] + $sub, $NOW);
+$E(7, ['session_id' => $c3, 'date' => '2026-03-23']);
+refuses('a pending outside score takes a place', 409, fn () => $E(2, ['session_id' => $c3]));
+$pe = (int)$pdo->query("SELECT id FROM rp_evaluations WHERE ext_name = 'Olly'")->fetchColumn();
+rp_decide_evaluation($pdo, $map, $M(3), $pe, false, $NOW);
+ok('rejecting that outside score frees the place', is_array($E(2, ['session_id' => $c3])));
+ok('the session view says how many places are used', rp_session_view($pdo, $map, $M(3), $c3, $NOW)['slots'] === ['used' => 3, 'max' => RP_MAX_EVALUATORS]);
+
+// agents and leaders start an outside request in one step
+$pdo->exec('DELETE FROM rp_evaluations'); $pdo->exec('DELETE FROM rp_sessions'); $pdo->exec('DELETE FROM rp_invites');
+$mailer->sent = [];
+$req = rp_start_outside($pdo, $config, $map, $M(5), ['topic_id' => 1, 'date' => '2026-03-21'], $NOW);
+ok('an agent asks an outside evaluator for herself: a session and a link in one step', preg_match('/\/roleplay\/\?k=[a-f0-9]{64}$/', $req['link']) === 1 && (int)$pdo->query('SELECT COUNT(*) FROM rp_sessions')->fetchColumn() === 1);
+ok('the empty request is not a role play yet: no summary, no "moved on" flag', rp_topic_summaries($pdo, [5]) === [] && rp_agent_detail($pdo, $map, $M(5), 5)['topics'] === []);
+$rq = fn (int $by) => array_column(rp_open_requests($pdo, $map, $M($by), $NOW), 'session_id');
+ok('the request is listed for Sharon, her upline and the super admin, not for Sam', $rq(5) === [$req['session_id']] && $rq(3) === [$req['session_id']] && $rq(1) === [$req['session_id']] && $rq(8) === []);
+refuses('refuse: Sharon starting one for Ahmad (she is not a leader)', 403, fn () => rp_start_outside($pdo, $config, $map, $M(5), ['agent_id' => 4, 'topic_id' => 1, 'date' => '2026-03-21'], $NOW));
+refuses('refuse: a leader outside the line (Quintus) starting one for Sharon', 403, fn () => rp_start_outside($pdo, $config, $map, $M(7), ['agent_id' => 5, 'topic_id' => 1, 'date' => '2026-03-21'], $NOW));
+refuses('refuse: a tester asking for a role play', 403, fn () => rp_start_outside($pdo, $config, $map, $M(9), ['topic_id' => 1, 'date' => '2026-03-21'], $NOW));
+refuses('refuse: a future date', 422, fn () => rp_start_outside($pdo, $config, $map, $M(5), ['topic_id' => 1, 'date' => '2030-01-01'], $NOW));
+ok('Uma (above Sharon) can start one for Sharon', is_array(rp_start_outside($pdo, $config, $map, $M(3), ['agent_id' => 5, 'topic_id' => 2, 'date' => '2026-03-21'], $NOW)));
+preg_match('/k=([a-f0-9]{64})/', $req['link'], $rk);
+rp_public_submit($pdo, $config, $mailer, $rk[1], ['name' => 'Ravi'] + $sub, $NOW);
+ok('the outsider scores: it waits as pending, Uma is emailed, the request leaves the waiting list', rp_session_view($pdo, $map, $M(5), $req['session_id'], $NOW)['summary']['score'] === null && count($mailer->sent) === 1 && $mailer->sent[0]['to'] === 'uma@test.local' && !in_array($req['session_id'], $rq(5), true));
+
+// interns: every leader sees every intern; "taken in by" is only inside this tool
+$ivy = rp_team_table($pdo, $map, $M(7), $NOW)['interns'];
+ok('every leader sees every intern (Quintus, in another branch, sees Ivy and Nina)', array_column($ivy, 'name') === ['Ivy Intern', 'Nina Intern']);
+ok('a plain agent (Sam) sees no interns and has no team table', rp_team_table($pdo, $map, $M(8), $NOW) === null && !rp_can_view_agent($map, $M(8), 21) && !rp_can_view_agent($map, $M(9), 21));
+ok('a leader (Quintus) can open an intern\'s results; the intern sees her own', rp_can_view_agent($map, $M(7), 21) && rp_can_view_agent($map, $map[21], 21));
+refuses('refuse: a plain agent saying who took an intern in', 403, fn () => rp_set_recruiter($pdo, $map, $M(5), 21, 5));
+refuses('refuse: the recruiter must be a Team member (not an intern)', 422, fn () => rp_set_recruiter($pdo, $map, $M(3), 21, 6));
+refuses('refuse: a removed member as recruiter', 422, fn () => rp_set_recruiter($pdo, $map, $M(3), 21, 10));
+refuses('refuse: setting a recruiter on someone who is not an intern', 422, fn () => rp_set_recruiter($pdo, $map, $M(3), 5, 4));
+$sN = rp_add_evaluation($pdo, $map, $M(3), ['agent_id' => 21, 'topic_id' => 1, 'date' => '2026-03-21', 'scores' => $lo], $NOW)['session_id'];
+$lN = rp_create_invite($pdo, $config, $map, $M(3), $sN, $NOW); preg_match('/k=([a-f0-9]{64})/', $lN['link'], $kN);
+$mailer->sent = [];
+rp_public_submit($pdo, $config, $mailer, $kN[1], ['name' => 'Nora'] + $sub, $NOW);
+ok('an intern nobody took in: the outside score goes to the super admin', count($mailer->sent) === 1 && $mailer->sent[0]['to'] === 'owner@test.local');
+$noraEval = (int)$pdo->query("SELECT id FROM rp_evaluations WHERE ext_name = 'Nora'")->fetchColumn();
+refuses('refuse: Sharon confirming before she is the recruiter', 403, fn () => rp_decide_evaluation($pdo, $map, $M(5), $noraEval, true, $NOW));
+ok('Sharon cannot see Nina before she took her in', !rp_can_view_agent($map, $M(5), 21));
+ok('Uma sets Sharon as the one who took Nina in', rp_set_recruiter($pdo, $map, $M(3), 21, 5)['recruiter']['name'] === 'Sharon');
+$map = rp_apply_intern_links($pdo, load_member_map($pdo));
+ok('Sharon and her upline Uma now see Nina; Sam still does not', rp_can_view_agent($map, $M(5), 21) && rp_can_view_agent($map, $M(3), 21) && !rp_can_view_agent($map, $M(8), 21));
+ok('Sharon (a plain agent) gets an Interns list with the one she took in, and no Team list', array_column(rp_team_table($pdo, $map, $M(5), $NOW)['interns'], 'name') === ['Nina Intern'] && rp_team_table($pdo, $map, $M(5), $NOW)['agents'] === []);
+ok('taking an intern in does not make the agent a leader or give her scoring rights', !rp_is_leader($map, $M(5)) && !rp_can_score($map, $M(5), 4));
+$mailer->sent = [];
+$lN2 = rp_create_invite($pdo, $config, $map, $M(5), $sN, $NOW); preg_match('/k=([a-f0-9]{64})/', $lN2['link'], $kN2);
+rp_public_submit($pdo, $config, $mailer, $kN2[1], ['name' => 'Nick'] + $sub, $NOW);
+ok('now the outside score for Nina goes to Sharon', count($mailer->sent) === 1 && $mailer->sent[0]['to'] === 'sharon@test.local');
+ok('Sharon can confirm Nina\'s outside score; Sam cannot', rp_can_confirm($map, $M(5), 21) && !rp_can_confirm($map, $M(8), 21) && !rp_can_confirm($map, $map[21], 21));
+refuses('refuse: Sam confirming', 403, fn () => rp_decide_evaluation($pdo, $map, $M(8), $noraEval, true, $NOW));
+ok('Sharon confirms it', rp_decide_evaluation($pdo, $map, $M(5), $noraEval, true, $NOW)['status'] === 'confirmed');
+ok('the change is in the audit log', (int)$pdo->query("SELECT COUNT(*) FROM audit_log WHERE action = 'roleplay.recruiter'")->fetchColumn() === 1);
+$rl = rp_overview($pdo, $map, $M(3))['recruiters'];
+ok('leaders get the list of Team members to choose from; a plain agent gets none', count($rl) >= 6 && rp_overview($pdo, $map, $M(5))['recruiters'] === []);
+rp_set_recruiter($pdo, $map, $M(1), 21, 0);
+$map = rp_apply_intern_links($pdo, load_member_map($pdo));
+ok('clearing it takes Sharon\'s view away again', !rp_can_view_agent($map, $M(5), 21) && rp_team_table($pdo, $map, $M(5), $NOW) === null);
+$pdo->exec('DROP TABLE rp_intern_links');
+ok('if the new table is not there yet the tool still works', rp_apply_intern_links($pdo, load_member_map($pdo)) !== [] && rp_can_view_agent(rp_apply_intern_links($pdo, load_member_map($pdo)), $M(7), 21));
 
 echo "\n$pass passed, $fail failed\n";
 exit($fail === 0 ? 0 : 1);

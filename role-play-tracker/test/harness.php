@@ -38,9 +38,10 @@ function rp_test_db(string $dsn = 'sqlite::memory:'): PDO
         is_admin INTEGER DEFAULT 0, is_active INTEGER DEFAULT 1, is_suspended INTEGER DEFAULT 0, member_type TEXT DEFAULT "team", whatsapp TEXT NULL, is_team_admin INTEGER DEFAULT 0, referral_code TEXT)');
     $pdo->exec('CREATE TABLE IF NOT EXISTS tool_access (member_id INTEGER, tool_key TEXT)');
     $pdo->exec('CREATE TABLE IF NOT EXISTS audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, actor_id INTEGER NULL, action TEXT, subject_id INTEGER NULL, detail TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP)');
-    $schema = file_get_contents(__DIR__ . '/../home/private/sql/roleplay_schema.sql');
-    foreach (rp_sqlite_from_mysql((string)$schema) as $stmt) {
-        $pdo->exec($stmt);
+    foreach (['roleplay_schema.sql', 'roleplay_schema_update1.sql'] as $f) {
+        foreach (rp_sqlite_from_mysql((string)file_get_contents(__DIR__ . '/../home/private/sql/' . $f)) as $stmt) {
+            $pdo->exec($stmt);
+        }
     }
     return $pdo;
 }

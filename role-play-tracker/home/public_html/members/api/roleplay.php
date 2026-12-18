@@ -12,7 +12,9 @@ declare(strict_types=1);
  *   POST {action:'update_evaluation'|'delete_evaluation', id, ...}           the evaluator who wrote it, or the super admin
  *   POST {action:'confirm'|'reject', id}                                     an outside evaluation: the agent's uplines or the super admin
  *   POST {action:'set_reflection', session_id, text}                         the agent only
- *   POST {action:'create_invite', session_id} | {action:'revoke_invite', id} the agent, their uplines, the super admin
+ *   POST {action:'create_invite', session_id} | {action:'revoke_invite', id} the agent, their uplines, the super admin (at most 3 evaluators per session)
+ *   POST {action:'request_outside', topic_id, date, agent_id?}               makes the session and the outside link together (the agent for themselves, or a leader for an agent)
+ *   POST {action:'set_recruiter', intern_id, recruiter_id}                   who took an intern in (0 = nobody); any leader or the super admin
  *   POST {action:'save_rubric', skills, pass_mark} | {action:'topic_add', name} | {action:'topic_rename', id, name} | {action:'topic_active', id, active}   super admin
  */
 require_once __DIR__ . '/../../../private/bootstrap.php';
@@ -25,7 +27,7 @@ try {
     if (!can_use_tool($pdo, $me, RP_TOOL_KEY)) {
         throw new HttpError(403, "You don't have access to the Role Play Tracker.");
     }
-    $map = load_member_map($pdo);
+    $map = rp_apply_intern_links($pdo, load_member_map($pdo));
     $self = $map[(int)$me['id']] ?? $me;
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
@@ -68,6 +70,10 @@ try {
         case 'revoke_invite':
             rp_revoke_invite($pdo, $map, $self, $id);
             json_response(200, ['revoked' => true]);
+        case 'request_outside':
+            json_response(200, rp_start_outside($pdo, $config, $map, $self, $in));
+        case 'set_recruiter':
+            json_response(200, rp_set_recruiter($pdo, $map, $self, (int)($in['intern_id'] ?? 0), (int)($in['recruiter_id'] ?? 0)));
         case 'save_rubric':
             json_response(200, ['rubric' => rp_save_rubric($pdo, $self, $in)]);
         case 'topic_add':

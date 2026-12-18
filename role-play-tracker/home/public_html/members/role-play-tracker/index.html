@@ -75,9 +75,18 @@ dialog{border:0;padding:0;background:#fff;color:var(--slate);border-radius:18px;
 .db{padding:16px 18px 22px;display:flex;flex-direction:column;gap:12px;overflow:auto}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);max-width:min(92vw,30rem);padding:12px 18px;border-radius:12px;background:var(--slate);color:#fff;font-weight:500;font-size:.95rem;z-index:1000;box-shadow:0 8px 24px rgba(0,0,0,.25)}.toast.bad{background:var(--red)}
 .sr{position:absolute;left:-9999px}
+#app>*+*{margin-top:14px}
+.stat{text-align:center;min-width:6.5rem}
+.results{border:1px solid var(--line);border-radius:12px;margin-top:8px;max-height:15rem;overflow:auto;background:#fff}
+.results button{display:flex;gap:8px;align-items:center;width:100%;text-align:left;min-height:46px;padding:0 14px;border:0;border-bottom:1px solid var(--line);background:#fff;cursor:pointer}
+.results button:last-child{border-bottom:0}.results button:hover,.results button:focus-visible{background:var(--hover)}
+.chosen{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--slate);border-radius:12px;padding:6px 8px 6px 14px;background:var(--hover);min-height:46px}
+td select{min-height:38px;font-size:.88rem;max-width:11rem}
+.po{display:none}
+.po-head{align-items:center;gap:18px;border-bottom:2px solid #24333A;padding-bottom:10px;margin-bottom:12px}.po-t{font:700 20pt Poppins,sans-serif;color:#24333A}.po-status{font-weight:700;font-size:14pt;margin:8px 0 10px}.po-foot{margin-top:18px;padding-top:8px;border-top:1px solid #CFC8C1;font-size:9.5pt;color:#5C6870}
 .skillfield{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px}
 .bandrow{display:grid;grid-template-columns:4rem 4rem 1fr auto;gap:6px;margin-top:6px;align-items:center}@media(max-width:560px){.bandrow{grid-template-columns:3.5rem 3.5rem 1fr}.bandrow .btn{grid-column:1/-1}}
-@media print{body>*:not(dialog){display:none !important}dialog{position:static;box-shadow:none;width:auto;max-height:none}dialog::backdrop{display:none}.dh .x,.noprint{display:none !important}.db{overflow:visible}}
+@media print{@page{size:A4;margin:14mm}body>*:not(dialog){display:none !important}dialog{position:static;box-shadow:none;width:auto;max-height:none;font-size:12.5pt;color:#24333A}dialog::backdrop{display:none}.dh,.noprint{display:none !important}.po{display:block}.po-head{display:flex}.db{overflow:visible;padding:0;gap:14px}table{font-size:12pt}th,td{padding:9px 12px}.stat{border:1px solid #CFC8C1;background:#fff}.cmt{border:1px solid #CFC8C1;background:#fff}tr{break-inside:avoid}}
 </style>
 </head>
 <body>
@@ -146,7 +155,7 @@ function render() {
   try { var s0 = sessionStorage.getItem('rp.tab'); if (!tab && s0) tab = s0; } catch (e) {}
   if (!ts.some(function (t) { return t[0] === tab; })) tab = ts[0][0];
   app.innerHTML = '<div class="tabs" role="tablist">' + ts.map(function (t) { return '<button class="tab" role="tab" data-tab="' + t[0] + '" aria-selected="' + (t[0] === tab) + '">' + esc(t[1]) + (t[0] === 'team' && D.pending.length ? ' (' + D.pending.length + ')' : '') + '</button>'; }).join('') + '</div>' +
-    pendingCard() + '<div id="pane" class="pane"></div>';
+    pendingCard() + requestsCard() + '<div id="pane" class="pane"></div>';
   app.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { tab = b.dataset.tab; try { sessionStorage.setItem('rp.tab', tab); } catch (e) {} render(); }; });
   app.querySelectorAll('[data-sess]').forEach(function (b) { b.onclick = function () { openSession(+b.dataset.sess); }; });
   var p = $('#pane');
@@ -157,6 +166,38 @@ function pendingCard() {
   return '<div class="card"><h2>Waiting for you to confirm</h2><p class="hint">Outside leaders scored these. They only count once you confirm them.</p>' + D.pending.map(function (p) {
     return '<div class="sess"><div><b>' + esc(p.by) + '</b> <span class="pill ext">' + T.outside + '</span> scored <b>' + esc(p.agent) + '</b> on ' + esc(p.topic) + ': ' + p.total + ' / ' + p.max + '<div class="hint">' + fmtDate(p.date) + '</div></div><button class="btn small primary" data-sess="' + p.session_id + '">Review</button></div>';
   }).join('') + '</div>';
+}
+
+function requestsCard() {
+  if (!D.requests || !D.requests.length) return '';
+  return '<div class="card"><h2>Waiting for an outside evaluator</h2><p class="hint">A link was made and has not been used yet. Open it to copy it again or cancel it.</p>' + D.requests.map(function (r) {
+    return '<div class="sess"><div><b>' + esc(r.agent) + '</b> · ' + esc(r.topic) + ' · ' + fmtDate(r.date) + '<div class="hint">' + r.open_links + ' open link' + (r.open_links === 1 ? '' : 's') + '</div></div><button class="btn small" data-sess="' + r.session_id + '">Open</button></div>';
+  }).join('') + '</div>';
+}
+function warnHtml(w) { return w ? '<div class="banner warn"><b>' + esc(w.topic) + '</b> ' + T.warnNew.replace('{best}', sc(w.best)).replace('{pass}', w.pass_mark) + '</div>' : ''; }
+function linkBlock(link, topic, whose) {
+  var msg = 'Hi, could you score ' + whose + ' role play on ' + topic + '? Please open this link: ' + link + '\nIt works once and expires in 7 days. Thank you!';
+  return '<div class="banner good"><b>' + T.inviteTitle + '</b><div class="hint" style="color:inherit">' + T.inviteHint + '</div></div><div class="linkbox"><code>' + esc(link) + '</code><button class="btn small" type="button" data-cplink>Copy link</button><a class="btn small" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(msg) + '">WhatsApp</a></div><p class="hint">This link is shown only now. If you lose it, open the session, cancel it and make a new one.</p>';
+}
+function bindLink(root, link) { var c = root.querySelector('[data-cplink]'); if (c) c.onclick = function () { copy(link); }; }
+function topicName(id) { var t = D.topics.filter(function (x) { return String(x.id) === String(id); })[0]; return t ? t.name : ''; }
+function showRequest(r, topic, whose) {
+  var b = openDlg('Link for an outside evaluator', '', warnHtml(r.warning) + linkBlock(r.link, topic, whose) + '<div class="row"><button class="btn primary" id="opS" type="button">Open the session</button></div>');
+  bindLink(b, r.link);
+  $('#opS', b).onclick = function () { load().then(function () { openSession(r.session_id); }); };
+  load();
+}
+function askOutside() {
+  var topics = D.topics.filter(function (t) { return t.active; });
+  var b = openDlg('Ask an outside evaluator to score me', '', '<p class="hint">Pick the topic and the date. You get a link to send to a senior outside your team. They do not need a login. Their scores wait for your leader to confirm them.</p>' +
+    '<label class="f" for="aoT">Topic</label><select id="aoT"><option value="">Choose…</option>' + topics.map(function (t) { return '<option value="' + t.id + '">' + esc(t.name) + '</option>'; }).join('') + '</select>' +
+    '<label class="f" for="aoD">Date of the role play</label><input type="date" id="aoD" value="' + today() + '" max="' + today() + '"><div class="err" id="aoE" hidden></div><div class="row"><button class="btn primary" id="aoGo" type="button">Create the link</button></div>');
+  $('#aoGo', b).onclick = function () {
+    var e = $('#aoE', b), btn = this; e.hidden = true;
+    if (!$('#aoT', b).value) { e.textContent = T.needTopic; e.hidden = false; return; }
+    btn.disabled = true;
+    req('POST', { action: 'request_outside', topic_id: +$('#aoT', b).value, date: $('#aoD', b).value }).then(function (r) { showRequest(r, topicName($('#aoT', b).value), 'my'); }).catch(function (x) { e.textContent = x.message; e.hidden = false; btn.disabled = false; });
+  };
 }
 
 /* ---------- dialogs ---------- */
@@ -193,8 +234,10 @@ function agentHtml(a) {
   return out;
 }
 function drawMine(p) {
-  p.innerHTML = '<div class="card"><h2>My role plays</h2><p class="hint">Your leaders see these results too. A topic is passed when a session reaches ' + D.rubric.pass_mark + ' or more, and it stays passed.</p>' + (D.mine ? agentHtml(D.mine) : '<div class="empty">' + esc(T.noMine) + '</div>') + '</div>';
+  var ask = D.me.is_agent ? '<div class="card"><h2>Practise with someone outside your team</h2><p class="hint">Meet a senior from another group, send them a link, and they score you. They need no login. Your leader confirms their scores before they count.</p><div class="row"><button class="btn primary" id="askOut" type="button">Ask an outside evaluator to score me</button></div></div>' : '';
+  p.innerHTML = ask + '<div class="card"><h2>My role plays</h2><p class="hint">Your leaders see these results too. A topic is passed when a session reaches ' + D.rubric.pass_mark + ' or more, and it stays passed.</p>' + (D.mine ? agentHtml(D.mine) : '<div class="empty">' + esc(T.noMine) + '</div>') + '</div>';
   p.querySelectorAll('[data-sess]').forEach(function (b) { b.onclick = function () { openSession(+b.dataset.sess); }; });
+  var ao = $('#askOut', p); if (ao) ao.onclick = askOutside;
 }
 function openAgent(id) {
   var b = openDlg('Loading…', '', '<p class="hint">' + T.loading + '</p>');
@@ -204,23 +247,33 @@ function openAgent(id) {
   }).catch(function (e) { b.innerHTML = '<div class="err">' + esc(e.message) + '</div>'; });
 }
 
-/* ---------- team ---------- */
+/* ---------- team and interns ---------- */
 function drawTeam(p) {
-  var used = {}; D.team.agents.forEach(function (a) { Object.keys(a.topics).forEach(function (k) { used[k] = 1; }); });
+  var A = D.team.agents, I = D.team.interns || [], used = {};
+  A.concat(I).forEach(function (a) { Object.keys(a.topics).forEach(function (k) { used[k] = 1; }); });
   var cols = D.topics.filter(function (t) { return t.active || used[t.id]; });
-  var rows = D.team.agents.map(function (a) {
-    var fl = [];
-    if (a.moved_on.length) fl.push('Moved on without passing: ' + a.moved_on.map(esc).join(', '));
-    if (a.idle) fl.push(a.last_date ? 'No role play in 30 days' : 'No role play yet');
-    if (a.pending) fl.push(a.pending + ' outside score' + (a.pending === 1 ? '' : 's') + ' waiting for you');
-    return '<tr><td><button class="btn small" data-agent="' + a.id + '">' + esc(a.name) + '</button></td>' + cols.map(function (t) {
-      var c = a.topics[t.id];
-      return '<td class="num">' + (!c ? '<span class="celln">–</span>' : c.status === 'passed' ? '<span class="cellp">✓ ' + sc(c.best) + '</span>' : c.best != null ? '<span class="cellg">' + sc(c.best) + '</span>' : '<span class="celln">…</span>') + '</td>';
-    }).join('') + '<td>' + fl.map(function (f) { return '<span class="flag">' + f + '</span>'; }).join('') + '</td></tr>';
-  }).join('');
+  function table(rows, intern) {
+    var body = rows.map(function (a) {
+      var fl = [];
+      if (a.moved_on.length) fl.push('Moved on without passing: ' + a.moved_on.map(esc).join(', '));
+      if (a.idle) fl.push(a.last_date ? 'No role play in 30 days' : 'No role play yet');
+      if (a.pending) fl.push(a.pending + ' outside score' + (a.pending === 1 ? '' : 's') + ' waiting for you');
+      var rec = '';
+      if (intern) {
+        rec = '<td>' + (a.can_set_recruiter ? '<select data-rec="' + a.id + '" aria-label="Taken in by, for ' + esc(a.name) + '"><option value="0">Nobody</option>' + (D.recruiters || []).map(function (r) { return '<option value="' + r.id + '"' + (a.recruiter && a.recruiter.id === r.id ? ' selected' : '') + '>' + esc(r.name) + '</option>'; }).join('') + '</select>' : esc(a.recruiter ? a.recruiter.name : '–')) + '</td>';
+      }
+      return '<tr><td><button class="btn small" data-agent="' + a.id + '">' + esc(a.name) + '</button></td>' + cols.map(function (t) {
+        var c = a.topics[t.id];
+        return '<td class="num">' + (!c ? '<span class="celln">–</span>' : c.status === 'passed' ? '<span class="cellp">✓ ' + sc(c.best) + '</span>' : c.best != null ? '<span class="cellg">' + sc(c.best) + '</span>' : '<span class="celln">…</span>') + '</td>';
+      }).join('') + rec + '<td>' + fl.map(function (f) { return '<span class="flag">' + f + '</span>'; }).join('') + '</td></tr>';
+    }).join('');
+    return '<div class="tablewrap"><table><thead><tr><th>' + (intern ? 'Intern' : 'Agent') + '</th>' + cols.map(function (t) { return '<th class="num">' + esc(t.name) + '</th>'; }).join('') + (intern ? '<th>Taken in by</th>' : '') + '<th>Follow up</th></tr></thead><tbody>' + body + '</tbody></table></div>';
+  }
   p.innerHTML = '<div class="card"><h2>Your team</h2><p class="hint">✓ passed (best score) · a number = in progress · – not started. Tap a name for their full history.</p>' +
-    (D.team.agents.length ? '<div class="tablewrap"><table><thead><tr><th>Agent</th>' + cols.map(function (t) { return '<th class="num">' + esc(t.name) + '</th>'; }).join('') + '<th>Follow up</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<div class="empty">Nobody in your team can be scored yet.</div>') + '</div>';
+    (A.length ? table(A, false) : '<div class="empty">Nobody in your team can be scored yet.</div>') + '</div>' +
+    (I.length ? '<div class="card"><h2>Interns</h2><p class="hint">Every leader sees every intern. “Taken in by” is the Team member who brought the intern in: they, and everyone above them, can see the intern’s results and confirm outside scores. Without one, the super admin confirms. This is kept only in this tool.</p>' + table(I, true) + '</div>' : '');
   p.querySelectorAll('[data-agent]').forEach(function (b) { b.onclick = function () { openAgent(+b.dataset.agent); }; });
+  p.querySelectorAll('[data-rec]').forEach(function (sel) { sel.onchange = function () { req('POST', { action: 'set_recruiter', intern_id: +sel.dataset.rec, recruiter_id: +sel.value }).then(function () { toast(T.saved); return load(); }).catch(function (e) { toast(e.message, true); load(); }); }; });
 }
 
 /* ---------- the score form (used to score, to edit, never for outside evaluators) ---------- */
@@ -258,21 +311,41 @@ function scoreForm(root, rubric, init) {
 /* ---------- score a session ---------- */
 var F = { agent: '', topic: '', date: today(), session: '', q: '' };
 function drawScore(p) {
-  var pres = D.presenters.filter(function (x) { return !F.q || x.name.toLowerCase().indexOf(F.q.toLowerCase()) >= 0; });
   var topics = D.topics.filter(function (t) { return t.active; });
   p.innerHTML = '<div class="card"><h2>Score a role play</h2><p class="hint">Any leader can score any Team member or Intern. The scores count straight away.</p>' +
-    '<div class="two"><div><label class="f" for="fQ">Find the agent</label><input type="search" id="fQ" placeholder="Type a name" autocomplete="off" value="' + esc(F.q) + '"></div>' +
-    '<div><label class="f" for="fAgent">Agent</label><select id="fAgent"><option value="">Choose…</option>' + pres.map(function (x) { return '<option value="' + x.id + '"' + (String(x.id) === F.agent ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></div></div>' +
+    '<label class="f">Agent</label><div id="agentBox"></div>' +
     '<div class="two"><div><label class="f" for="fTopic">Topic</label><select id="fTopic"><option value="">Choose…</option>' + topics.map(function (t) { return '<option value="' + t.id + '"' + (String(t.id) === F.topic ? ' selected' : '') + '>' + esc(t.name) + '</option>'; }).join('') + '</select></div>' +
     '<div><label class="f" for="fDate">Date of the role play</label><input type="date" id="fDate" value="' + esc(F.date) + '" max="' + today() + '"></div></div>' +
-    '<div id="sessBox"></div><div id="warnBox"></div></div>' +
+    '<div id="sessBox"></div><div id="warnBox"></div><div class="row" id="outRow" hidden><button class="btn" id="fOut" type="button">Ask an outside evaluator instead</button><span class="hint">Makes a link for someone outside the team. Nothing is scored by you.</span></div></div>' +
     '<div class="card" id="formCard" hidden><div id="sf"></div><label class="f" for="fComment">Comment (optional)</label><textarea id="fComment" maxlength="2000" placeholder="What went well, what to work on"></textarea>' +
     '<label class="f" for="fTake">Key takeaway (optional, one line)</label><input type="text" id="fTake" maxlength="300">' +
     '<div class="err" id="fErr" hidden></div><div class="row"><button class="btn primary" id="fSave">Save scores</button></div></div>';
   var form = null;
+  function person() { return D.presenters.filter(function (x) { return String(x.id) === F.agent; })[0]; }
   function ready() { return F.agent && F.topic && F.date; }
+  function pick(id) { F.agent = String(id); F.session = ''; agentBox(); refresh(); }
+  function agentBox() {
+    var box = $('#agentBox'), sel = person();
+    if (sel) {
+      box.innerHTML = '<div class="chosen"><b>' + esc(sel.name) + (sel.type === 'intern' ? ' <span class="pill">Intern</span>' : '') + '</b><button type="button" class="btn small" id="chg">Change</button></div>';
+      $('#chg').onclick = function () { F.agent = ''; F.session = ''; F.q = ''; agentBox(); refresh(); var q = $('#fQ'); if (q) q.focus(); };
+      return;
+    }
+    box.innerHTML = '<input type="search" id="fQ" placeholder="Type a name to search" autocomplete="off" aria-label="Search for the agent" value="' + esc(F.q) + '"><div class="results" id="res" role="listbox" aria-label="Matching people"></div><p class="hint" id="resHint"></p>';
+    var q = $('#fQ');
+    function show() {
+      F.q = q.value;
+      var words = F.q.toLowerCase().split(/\s+/).filter(Boolean);
+      var m = D.presenters.filter(function (x) { var n = x.name.toLowerCase(); return words.every(function (w) { return n.indexOf(w) >= 0; }); });
+      $('#res').innerHTML = m.length ? m.map(function (x) { return '<button type="button" role="option" data-pick="' + x.id + '">' + esc(x.name) + (x.type === 'intern' ? '<span class="pill">Intern</span>' : '') + '</button>'; }).join('') : '<div class="hint" style="padding:12px">No one matches “' + esc(F.q) + '”.</div>';
+      $('#resHint').textContent = m.length + ' of ' + D.presenters.length + ' people';
+      $('#res').querySelectorAll('[data-pick]').forEach(function (b) { b.onclick = function () { pick(b.dataset.pick); }; });
+    }
+    q.oninput = show; show();
+  }
   function refresh() {
     var fc = $('#formCard'); $('#sessBox').innerHTML = ''; $('#warnBox').innerHTML = '';
+    $('#outRow').hidden = !ready();
     if (!ready()) { fc.hidden = true; return; }
     req('GET', null, '?find=1&agent_id=' + F.agent + '&topic_id=' + F.topic + '&date=' + F.date).then(function (r) {
       var sb = $('#sessBox'); if (!sb) return;
@@ -290,13 +363,15 @@ function drawScore(p) {
     if (F.session) { $('#warnBox').innerHTML = ''; return; }
     req('POST', { action: 'topic_check', agent_id: +F.agent, topic_id: +F.topic }).then(function (r) {
       var w = $('#warnBox'); if (!w) return;
-      w.innerHTML = r.warning ? '<div class="banner warn"><b>' + esc(r.warning.topic) + '</b> ' + T.warnNew.replace('{best}', sc(r.warning.best)).replace('{pass}', r.warning.pass_mark) + '</div>' : '';
+      w.innerHTML = warnHtml(r.warning);
     }).catch(function () {});
   }
-  $('#fQ').oninput = function () { F.q = this.value; var pos = this.selectionStart; drawScore(p); var q = $('#fQ'); q.focus(); q.setSelectionRange(pos, pos); };
-  $('#fAgent').onchange = function () { F.agent = this.value; F.session = ''; refresh(); };
   $('#fTopic').onchange = function () { F.topic = this.value; F.session = ''; refresh(); };
   $('#fDate').onchange = function () { F.date = this.value; F.session = ''; refresh(); };
+  $('#fOut').onclick = function () {
+    var b = this, who = person(); b.disabled = true;
+    req('POST', { action: 'request_outside', agent_id: +F.agent, topic_id: +F.topic, date: F.date }).then(function (r) { showRequest(r, topicName(F.topic), (who ? who.name : 'the agent') + '’s'); }).catch(function (e) { toast(e.message, true); }).then(function () { b.disabled = false; });
+  };
   $('#fSave').onclick = function () {
     var err = $('#fErr'), btn = $('#fSave'); err.hidden = true;
     if (!F.agent) { err.textContent = T.needAgent; err.hidden = false; return; }
@@ -307,7 +382,7 @@ function drawScore(p) {
       .then(function (r) { toast(T.saved); F.session = ''; return load().then(function () { openSession(r.session_id); }); })
       .catch(function (e) { err.textContent = e.message; err.hidden = false; btn.disabled = false; btn.textContent = 'Save scores'; });
   };
-  refresh();
+  agentBox(); refresh();
 }
 
 /* ---------- one session ---------- */
@@ -338,10 +413,14 @@ function drawSession(v) {
     return '<div><b>' + esc(e.by) + '</b>' + (e.phone ? ' <span class="hint">' + esc(e.phone) + '</span>' : '') + (e.updated_at ? ' <span class="hint">edited</span>' : '') + (e.comment ? '<div class="cmt">' + esc(e.comment) + '</div>' : '') + (e.takeaway ? '<div class="cmt"><b>Takeaway:</b> ' + esc(e.takeaway) + '</div>' : '') +
       '<div class="row noprint" style="margin-top:6px">' + (e.can_confirm ? '<button class="btn small primary" data-dec="confirm:' + e.id + '">Confirm</button><button class="btn small danger" data-dec="reject:' + e.id + '">Reject</button>' : '') + (e.can_edit ? '<button class="btn small" data-edit="' + e.id + '">Edit</button><button class="btn small danger" data-del="' + e.id + '">Delete</button>' : '') + '</div></div>';
   }).join('');
-  var inv = v.can_invite ? '<div class="noprint"><h3>Outside evaluator</h3><p class="hint">Ask a leader outside the team to score this role play, without a login.</p>' + (v.invites.length ? v.invites.map(function (i) { return '<div class="sess"><div>Link made · ' + (i.state === 'open' ? 'open until ' + fmtDate(String(i.expires_at).slice(0, 10)) : i.state) + '</div>' + (i.state === 'open' ? '<button class="btn small danger" data-rev="' + i.id + '">Cancel link</button>' : '') + '</div>'; }).join('') : '') + '<div class="row"><button class="btn" id="mkInv">Invite an outside evaluator</button></div><div id="invBox"></div></div>' : '';
+  var full = v.slots && v.slots.used >= v.slots.max;
+  var inv = v.can_invite ? '<div class="noprint"><h3>Outside evaluator</h3><p class="hint">Ask a leader outside the team to score this role play, without a login.' + (v.slots ? ' Evaluator places used: <b>' + v.slots.used + ' of ' + v.slots.max + '</b> (scores and open links count).' : '') + '</p>' + (v.invites.length ? v.invites.map(function (i) { return '<div class="sess"><div>Link made · ' + (i.state === 'open' ? 'open until ' + fmtDate(String(i.expires_at).slice(0, 10)) : i.state) + '</div>' + (i.state === 'open' ? '<button class="btn small danger" data-rev="' + i.id + '">Cancel link</button>' : '') + '</div>'; }).join('') : '') + '<div class="row"><button class="btn" id="mkInv"' + (full ? ' disabled' : '') + '>Invite an outside evaluator</button>' + (full ? '<span class="hint">All ' + v.slots.max + ' places are used. Cancel a link or reject a score to free one.</span>' : '') + '</div><div id="invBox"></div></div>' : '';
   var refl = s.is_agent ? '<div class="noprint"><h3>What I will change next time</h3><div class="two"><input type="text" id="rf" maxlength="300" value="' + esc(s.reflection || '') + '" placeholder="One line"><button class="btn" id="rfSave">Save</button></div></div>' : (s.reflection ? '<div class="cmt"><b>' + esc(s.agent.name) + ' will change:</b> ' + esc(s.reflection) + '</div>' : '');
-  var b = openDlg(s.agent.name + ' · ' + s.topic, fmtDate(s.date) + ' · criteria version ' + v.rubric.version, sumHtml + '<div class="tablewrap"><table><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' + texts + refl + inv +
-    '<div class="row noprint"><button class="btn" id="cpWa">Copy WhatsApp summary</button><button class="btn" id="prn">Print / Save as PDF</button></div>');
+  var statusLine = sm.score == null ? 'Not scored yet' : 'Session score ' + sc(sm.score) + ' / 100 · Pass mark ' + sm.pass_mark + ' · ' + (sm.passed ? 'PASSED' : 'Not yet passed');
+  var poHead = '<div class="po po-head"><img src="/members/role-play-tracker/logo.png" alt="DreamHub E3" width="105"><div><div class="po-t">Role Play Feedback</div><div><b>' + esc(s.agent.name) + '</b> · ' + esc(s.topic) + '</div><div>' + fmtDate(s.date) + ' · criteria version ' + v.rubric.version + '</div></div></div><div class="po po-status">' + esc(statusLine) + '</div>';
+  var poFoot = '<div class="po po-foot">Confidential coaching feedback · DreamHub E3 · printed ' + fmtDate(today()) + '</div>';
+  var b = openDlg(s.agent.name + ' · ' + s.topic, fmtDate(s.date) + ' · criteria version ' + v.rubric.version, poHead + sumHtml + '<div class="tablewrap"><table><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' + texts + refl + inv +
+    '<div class="row noprint"><button class="btn" id="cpWa">Copy WhatsApp summary</button><button class="btn" id="prn">Print / Save as PDF</button></div>' + poFoot);
   $('#cpWa', b).onclick = function () { copy(waSummary(v), 'Summary'); };
   $('#prn', b).onclick = function () { window.print(); };
   var again = function () { return load().then(function () { openSession(s.id); }); };
@@ -352,9 +431,8 @@ function drawSession(v) {
   var mk = $('#mkInv', b); if (mk) mk.onclick = function () {
     mk.disabled = true;
     req('POST', { action: 'create_invite', session_id: s.id }).then(function (r) {
-      var msg = 'Hi, could you score my role play on ' + s.topic + '? Please open this link: ' + r.link + '\nIt works once and expires in 7 days. Thank you!';
-      $('#invBox', b).innerHTML = '<div class="banner good"><b>' + T.inviteTitle + '</b><div class="hint" style="color:inherit">' + T.inviteHint + '</div></div><div class="linkbox"><code>' + esc(r.link) + '</code><button class="btn small" id="cpL">Copy link</button><a class="btn small" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(msg) + '">WhatsApp</a></div><p class="hint">This link is shown only now. If you lose it, cancel it and make a new one.</p>';
-      $('#cpL', b).onclick = function () { copy(r.link); };
+      $('#invBox', b).innerHTML = linkBlock(r.link, s.topic, s.is_agent ? 'my' : s.agent.name + '’s');
+      bindLink(b, r.link);
     }).catch(function (e) { toast(e.message, true); }).then(function () { mk.disabled = false; });
   };
   var rs = $('#rfSave', b); if (rs) rs.onclick = function () { req('POST', { action: 'set_reflection', session_id: s.id, text: $('#rf', b).value }).then(function () { toast(T.saved); }).catch(function (e) { toast(e.message, true); }); };

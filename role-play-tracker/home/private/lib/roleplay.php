@@ -25,6 +25,7 @@ const RP_SCORER_TYPE = 'team';                    // who can score (and then onl
 const RP_LEADER_RANKS = ['unit_manager', 'group_manager'];   // official leaders (UM, GM). Anyone with an agent below them is an unofficial leader.
 const RP_INVITE_DAYS = 7;
 const RP_MAX_OPEN_INVITES = 10;
+const RP_MAX_EVALUATORS = 3;       // per session: scores (not rejected) plus open outside links
 const RP_RATE_LIMIT = 60;          // public requests per address per window
 const RP_RATE_WINDOW = 600;        // seconds
 const RP_IDLE_DAYS = 30;
@@ -152,19 +153,70 @@ function rp_require_can_score(array $map, array $me, int $agentId): void
     }
 }
 
-/** The agent, everyone above them in the team tree, and the super admin. */
-function rp_can_view_agent(array $map, array $me, int $agentId): bool
+/**
+ * Interns are outside the team tree on purpose (in every tool), so this tool keeps its own "taken in by" link for them.
+ * Adds 'rp_recruiter_id' to those interns. If the table is not there yet the tool still works, without it.
+ */
+function rp_apply_intern_links(PDO $pdo, array $map): array
 {
-    return rp_is_super($me) || can_view_owner($map, (int)$me['id'], $agentId);
+    try {
+        foreach ($pdo->query('SELECT member_id, recruiter_id FROM rp_intern_links')->fetchAll() as $r) {
+            $id = (int)$r['member_id'];
+            $rec = (int)$r['recruiter_id'];
+            if (isset($map[$id], $map[$rec]) && rp_member_type($map[$id]) === 'intern') {
+                $map[$id]['rp_recruiter_id'] = $rec;
+            }
+        }
+    } catch (PDOException $e) {
+        error_log('roleplay: intern links unavailable: ' . $e->getMessage());
+    }
+    return $map;
 }
 
-/** Above the agent in the tree (not the agent), or the super admin. They confirm outside evaluators. */
+/** Who took this intern in (an active member), or null. Only interns have one. */
+function rp_recruiter_of(array $map, int $agentId): ?int
+{
+    $m = $map[$agentId] ?? null;
+    if (!$m || rp_member_type($m) !== 'intern' || !isset($m['rp_recruiter_id'])) {
+        return null;
+    }
+    $r = (int)$m['rp_recruiter_id'];
+    return isset($map[$r]) && rp_active($map[$r]) ? $r : null;
+}
+
+/**
+ * The agent, everyone above them in the team tree, and the super admin.
+ * Interns: every leader sees every intern, and whoever took the intern in (and everyone above that person) sees them too.
+ */
+function rp_can_view_agent(array $map, array $me, int $agentId): bool
+{
+    if (rp_is_super($me) || can_view_owner($map, (int)$me['id'], $agentId)) {
+        return true;
+    }
+    if (isset($map[$agentId]) && rp_member_type($map[$agentId]) === 'intern') {
+        if (rp_can_score_at_all($map, $me)) {
+            return true;
+        }
+        $rec = rp_recruiter_of($map, $agentId);
+        return $rec !== null && can_view_owner($map, (int)$me['id'], $rec);
+    }
+    return false;
+}
+
+/** Above the agent in the tree (not the agent), or the super admin. For an intern: whoever took them in, or anyone above that person. They confirm outside evaluators. */
 function rp_can_confirm(array $map, array $me, int $agentId): bool
 {
     if (rp_is_super($me)) {
         return true;
     }
-    return (int)$me['id'] !== $agentId && in_array($agentId, downline_ids($map, (int)$me['id']), true);
+    if ((int)$me['id'] === $agentId) {
+        return false;
+    }
+    if (in_array($agentId, downline_ids($map, (int)$me['id']), true)) {
+        return true;
+    }
+    $rec = rp_recruiter_of($map, $agentId);
+    return $rec !== null && can_view_owner($map, (int)$me['id'], $rec);
 }
 
 /** @return list<array{id:int,name:string,rank:string}> everyone this person may score (not themselves) */
@@ -176,7 +228,7 @@ function rp_presenters(array $map, array $me): array
     $out = [];
     foreach ($map as $m) {
         if ((int)$m['id'] !== (int)$me['id'] && rp_can_be_scored($m)) {
-            $out[] = ['id' => (int)$m['id'], 'name' => (string)$m['name'], 'rank' => (string)($m['rank_label'] ?? '')];
+            $out[] = ['id' => (int)$m['id'], 'name' => (string)$m['name'], 'rank' => (string)($m['rank_label'] ?? ''), 'type' => rp_member_type($m)];
         }
     }
     usort($out, static fn (array $a, array $b): int => strcasecmp($a['name'], $b['name']));
@@ -431,6 +483,9 @@ function rp_topic_summaries(PDO $pdo, array $agentIds): array
             }
         }
         foreach ($sessions as $s) {
+            if (empty($evals[(int)$s['id']])) {
+                continue;       // a session still waiting for its first evaluator (an outside link not used yet) is not a role play yet
+            }
             $v = (int)$s['rubric_version'];
             $rubrics[$v] ??= rp_rubric($pdo, $v);
             $sc = rp_session_score($rubrics[$v], $evals[(int)$s['id']] ?? []);
@@ -542,6 +597,7 @@ function rp_add_evaluation(PDO $pdo, array $map, array $me, array $in, ?int $now
         if ($dup->fetchColumn()) {
             throw new HttpError(409, 'You have already scored this session. Open it and edit your scores instead.');
         }
+        rp_require_free_slot($pdo, $sid, $now);
         $rubric = rp_rubric($pdo, (int)$session['rubric_version']);
     } else {
         $topic = rp_active_topic($pdo, (int)($in['topic_id'] ?? 0));
@@ -573,6 +629,24 @@ function rp_add_evaluation(PDO $pdo, array $map, array $me, array $in, ?int $now
     }
     audit($pdo, (int)$me['id'], 'roleplay.evaluate', $agentId, ['session_id' => $sid, 'evaluation_id' => $eid, 'total' => rp_totals($rubric['skills'], $scores)['total']]);
     return ['session_id' => $sid, 'evaluation_id' => $eid, 'warning' => $warning];
+}
+
+/** Places used in a session: every score that is not rejected, plus every outside link still open. */
+function rp_slots_used(PDO $pdo, int $sessionId, ?int $now = null): int
+{
+    $now ??= time();
+    $e = $pdo->prepare("SELECT COUNT(*) FROM rp_evaluations WHERE session_id = ? AND status <> 'rejected'");
+    $e->execute([$sessionId]);
+    $i = $pdo->prepare('SELECT COUNT(*) FROM rp_invites WHERE session_id = ? AND revoked = 0 AND used_at IS NULL AND expires_at > ?');
+    $i->execute([$sessionId, rp_utc($now)]);
+    return (int)$e->fetchColumn() + (int)$i->fetchColumn();
+}
+
+function rp_require_free_slot(PDO $pdo, int $sessionId, ?int $now = null): void
+{
+    if (rp_slots_used($pdo, $sessionId, $now) >= RP_MAX_EVALUATORS) {
+        throw new HttpError(409, 'This session already has ' . RP_MAX_EVALUATORS . ' evaluators (scores and open links together). Cancel a link or reject a score first.');
+    }
 }
 
 /** Sessions of this agent and topic on this date that the person has not scored yet: the ones they could join. */
@@ -733,7 +807,7 @@ function rp_session_view(PDO $pdo, array $map, array $me, int $id, ?int $now = n
         'rubric' => $rubric,
         'evaluations' => array_map(static fn (array $e): array => rp_eval_view($e, $rubric, $map, $me, $agentId, $seeAll), $rows),
         'summary' => rp_session_score($rubric, $rows) + ['pass_mark' => $rubric['pass_mark']],
-        'can_invite' => $seeAll, 'invites' => $invites,
+        'can_invite' => $seeAll, 'invites' => $invites, 'slots' => ['used' => rp_slots_used($pdo, $id, $now), 'max' => RP_MAX_EVALUATORS],
     ];
 }
 
@@ -804,47 +878,89 @@ function rp_pending_list(PDO $pdo, array $map, array $me): array
     return $out;
 }
 
-/** The agents this person leads, one row each: every topic's status, and the flags a leader wants to see. Super admin: everyone. */
+/**
+ * Two lists. "agents": the Team members this person leads (super admin: every Team member). "interns": every intern this person may
+ * see (every leader sees every intern). One row each: every topic's status, and the flags a leader wants to see.
+ * @return array{agents:list<array>,interns:list<array>}|null
+ */
 function rp_team_table(PDO $pdo, array $map, array $me, ?int $now = null): ?array
 {
     $now ??= time();
     $super = rp_is_super($me);
-    $ids = $super ? array_map(static fn (array $m): int => (int)$m['id'], $map) : downline_ids($map, (int)$me['id']);
-    $ids = array_values(array_filter($ids, static fn (int $i): bool => isset($map[$i]) && rp_can_be_scored($map[$i]) && $i !== (int)$me['id']));
-    if (!$ids && !$super) {
+    $pool = $super ? array_map(static fn (array $m): int => (int)$m['id'], $map) : downline_ids($map, (int)$me['id']);
+    $teamIds = array_values(array_filter($pool, static fn (int $i): bool => isset($map[$i]) && rp_can_be_scored($map[$i]) && rp_member_type($map[$i]) === 'team' && $i !== (int)$me['id']));
+    $internIds = [];
+    foreach ($map as $m) {
+        if (rp_can_be_scored($m) && rp_member_type($m) === 'intern' && (int)$m['id'] !== (int)$me['id'] && rp_can_view_agent($map, $me, (int)$m['id'])) {
+            $internIds[] = (int)$m['id'];
+        }
+    }
+    if (!$teamIds && !$internIds && !$super) {
         return null;
     }
-    $sum = rp_topic_summaries($pdo, $ids);
+    $sum = rp_topic_summaries($pdo, array_merge($teamIds, $internIds));
     $pending = [];
     foreach (rp_pending_list($pdo, $map, $me) as $p) {
         $pending[$p['agent']] = ($pending[$p['agent']] ?? 0) + 1;
     }
     $names = rp_topic_names($pdo);
     $cut = gmdate('Y-m-d', $now - RP_IDLE_DAYS * 86400);
-    $rows = [];
-    foreach ($ids as $id) {
-        $t = $sum[$id] ?? [];
-        $cells = [];
-        $last = null;
-        foreach ($t as $tid => $x) {
-            $cells[$tid] = ['status' => $x['passed'] ? 'passed' : ($x['best'] !== null ? 'progress' : 'unscored'), 'best' => $x['best'], 'count' => $x['count']];
-            $last = $last === null || $x['last_date'] > $last ? $x['last_date'] : $last;
-        }
-        $unpassed = array_filter($t, static fn (array $x): bool => !$x['passed'] && $x['best'] !== null);
-        $movedOn = [];
-        foreach ($unpassed as $tid => $x) {
-            foreach ($t as $otherId => $o) {
-                if ($otherId !== $tid && $o['last_id'] > $x['last_id']) {
-                    $movedOn[] = $names[$tid] ?? '?';
-                    break;
+    $canSetRecruiter = rp_can_score_at_all($map, $me);
+    $build = static function (array $ids, bool $intern) use ($map, $sum, $pending, $names, $cut, $canSetRecruiter): array {
+        $rows = [];
+        foreach ($ids as $id) {
+            $t = $sum[$id] ?? [];
+            $cells = [];
+            $last = null;
+            foreach ($t as $tid => $x) {
+                $cells[$tid] = ['status' => $x['passed'] ? 'passed' : ($x['best'] !== null ? 'progress' : 'unscored'), 'best' => $x['best'], 'count' => $x['count']];
+                $last = $last === null || $x['last_date'] > $last ? $x['last_date'] : $last;
+            }
+            $unpassed = array_filter($t, static fn (array $x): bool => !$x['passed'] && $x['best'] !== null);
+            $movedOn = [];
+            foreach ($unpassed as $tid => $x) {
+                foreach ($t as $otherId => $o) {
+                    if ($otherId !== $tid && $o['last_id'] > $x['last_id']) {
+                        $movedOn[] = $names[$tid] ?? '?';
+                        break;
+                    }
                 }
             }
+            $row = ['id' => $id, 'name' => (string)$map[$id]['name'], 'topics' => $cells, 'last_date' => $last, 'idle' => $last === null || $last < $cut,
+                'moved_on' => $movedOn, 'pending' => $pending[(string)$map[$id]['name']] ?? 0];
+            if ($intern) {
+                $rec = rp_recruiter_of($map, $id);
+                $row['recruiter'] = $rec === null ? null : ['id' => $rec, 'name' => (string)$map[$rec]['name']];
+                $row['can_set_recruiter'] = $canSetRecruiter;
+            }
+            $rows[] = $row;
         }
-        $rows[] = ['id' => $id, 'name' => (string)$map[$id]['name'], 'topics' => $cells, 'last_date' => $last, 'idle' => $last === null || $last < $cut,
-            'moved_on' => $movedOn, 'pending' => $pending[(string)$map[$id]['name']] ?? 0];
+        usort($rows, static fn (array $a, array $b): int => strcasecmp($a['name'], $b['name']));
+        return $rows;
+    };
+    return ['agents' => $build($teamIds, false), 'interns' => $build($internIds, true)];
+}
+
+/** Sessions still waiting for their first evaluator because an outside link was made and not used yet. Only ones this person may see. */
+function rp_open_requests(PDO $pdo, array $map, array $me, ?int $now = null): array
+{
+    $now ??= time();
+    $st = $pdo->prepare('SELECT s.id, s.agent_id, s.topic_id, s.session_date,
+        (SELECT COUNT(*) FROM rp_invites i WHERE i.session_id = s.id AND i.revoked = 0 AND i.used_at IS NULL AND i.expires_at > ?) AS open_links
+        FROM rp_sessions s WHERE NOT EXISTS (SELECT 1 FROM rp_evaluations e WHERE e.session_id = s.id) ORDER BY s.id DESC');
+    $st->execute([rp_utc($now)]);
+    $names = rp_topic_names($pdo);
+    $out = [];
+    foreach ($st->fetchAll() as $r) {
+        if ((int)$r['open_links'] > 0 && rp_can_view_agent($map, $me, (int)$r['agent_id'])) {
+            $out[] = ['session_id' => (int)$r['id'], 'agent' => (string)($map[(int)$r['agent_id']]['name'] ?? '?'), 'topic' => $names[(int)$r['topic_id']] ?? '?',
+                'date' => (string)$r['session_date'], 'open_links' => (int)$r['open_links']];
+        }
+        if (count($out) >= 50) {
+            break;
+        }
     }
-    usort($rows, static fn (array $a, array $b): int => strcasecmp($a['name'], $b['name']));
-    return ['agents' => $rows];
+    return $out;
 }
 
 /** Everything the tool's first screen needs. */
@@ -855,11 +971,49 @@ function rp_overview(PDO $pdo, array $map, array $me): array
     $mine = rp_can_view_agent($map, $me, $id) ? rp_agent_detail($pdo, $map, $me, $id) : null;
     $canScore = rp_can_score_at_all($map, $me);
     $team = rp_team_table($pdo, $map, $me);
+    $recruiters = [];
+    foreach ($map as $m) {
+        if (rp_active($m) && rp_member_type($m) === 'team') {
+            $recruiters[] = ['id' => (int)$m['id'], 'name' => (string)$m['name']];
+        }
+    }
+    usort($recruiters, static fn (array $a, array $b): int => strcasecmp($a['name'], $b['name']));
     return [
         'me' => ['id' => $id, 'name' => (string)$me['name'], 'super' => rp_is_super($me), 'can_score' => $canScore, 'is_agent' => rp_can_be_scored($me)],
-        'rubric' => rp_rubric($pdo), 'topics' => rp_topics($pdo), 'presenters' => rp_presenters($map, $me),
-        'mine' => $mine, 'team' => $team, 'pending' => rp_pending_list($pdo, $map, $me),
+        'rubric' => rp_rubric($pdo), 'topics' => rp_topics($pdo), 'presenters' => rp_presenters($map, $me), 'max_evaluators' => RP_MAX_EVALUATORS,
+        'mine' => $mine, 'team' => $team, 'pending' => rp_pending_list($pdo, $map, $me), 'requests' => rp_open_requests($pdo, $map, $me),
+        'recruiters' => $canScore ? $recruiters : [],
     ];
+}
+
+/** An intern is "taken in" by a Team member (or nobody). Any leader or the super admin can set it. The tree and every other tool stay untouched. */
+function rp_set_recruiter(PDO $pdo, array $map, array $me, int $internId, int $recruiterId): array
+{
+    if (!rp_can_score_at_all($map, $me)) {
+        throw new HttpError(403, 'Only leaders can say who took an intern in.');
+    }
+    if (!isset($map[$internId]) || rp_member_type($map[$internId]) !== 'intern' || !rp_can_be_scored($map[$internId])) {
+        throw new HttpError(422, 'That member is not an active intern.');
+    }
+    if ($recruiterId > 0 && (!isset($map[$recruiterId]) || !rp_active($map[$recruiterId]) || rp_member_type($map[$recruiterId]) !== 'team')) {
+        throw new HttpError(422, 'Choose an active Team member.');
+    }
+    $before = rp_recruiter_of($map, $internId);
+    $pdo->beginTransaction();
+    try {
+        $pdo->prepare('DELETE FROM rp_intern_links WHERE member_id = ?')->execute([$internId]);
+        if ($recruiterId > 0) {
+            $pdo->prepare('INSERT INTO rp_intern_links (member_id, recruiter_id, set_by, set_at) VALUES (?,?,?,?)')->execute([$internId, $recruiterId, (int)$me['id'], rp_utc(time())]);
+        }
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
+    audit($pdo, (int)$me['id'], 'roleplay.recruiter', $internId, ['from' => $before, 'to' => $recruiterId > 0 ? $recruiterId : null]);
+    return ['recruiter' => $recruiterId > 0 ? ['id' => $recruiterId, 'name' => (string)$map[$recruiterId]['name']] : null];
 }
 
 /* ------------------------------------------------------------------------------------------------ outside evaluator links */
@@ -886,6 +1040,7 @@ function rp_create_invite(PDO $pdo, array $config, array $map, array $me, int $s
     if (!rp_can_view_agent($map, $me, (int)$s['agent_id'])) {
         throw new HttpError(404, 'Session not found.');
     }
+    rp_require_free_slot($pdo, $sessionId, $now);
     $open = $pdo->prepare('SELECT COUNT(*) FROM rp_invites WHERE session_id = ? AND revoked = 0 AND used_at IS NULL AND expires_at > ?');
     $open->execute([$sessionId, rp_utc($now)]);
     if ((int)$open->fetchColumn() >= RP_MAX_OPEN_INVITES) {
@@ -909,6 +1064,46 @@ function rp_revoke_invite(PDO $pdo, array $map, array $me, int $inviteId): void
     }
     $pdo->prepare('UPDATE rp_invites SET revoked = 1 WHERE id = ? AND used_at IS NULL')->execute([$inviteId]);
     audit($pdo, (int)$me['id'], 'roleplay.invite_revoke', (int)$r['agent_id'], ['invite_id' => $inviteId]);
+}
+
+/**
+ * "Ask an outside evaluator" in one step: makes the session (no scores yet) and the one-use link together.
+ * The agent can do it for themselves; a leader can do it for an agent they may score. Outside people never start anything themselves.
+ * @return array{session_id:int,link:string,expires_at:string,warning:?array}
+ */
+function rp_start_outside(PDO $pdo, array $config, array $map, array $me, array $in, ?int $now = null): array
+{
+    $now ??= time();
+    $agentId = (int)($in['agent_id'] ?? 0) ?: (int)$me['id'];
+    if ($agentId === (int)$me['id']) {
+        if (!rp_can_be_scored($me)) {
+            throw new HttpError(403, 'Only Team members and Interns can ask for a role play.');
+        }
+    } else {
+        rp_require_can_score($map, $me, $agentId);
+    }
+    if (!rp_can_view_agent($map, $me, $agentId)) {
+        throw new HttpError(403, 'Only the agent, their leaders and the super admin can invite an outside evaluator.');
+    }
+    $topic = rp_active_topic($pdo, (int)($in['topic_id'] ?? 0));
+    $date = rp_clean_date($in['date'] ?? '', $now);
+    $rubric = rp_rubric($pdo);
+    $warning = rp_new_topic_warning($pdo, $agentId, (int)$topic['id']);
+    $pdo->beginTransaction();
+    try {
+        $pdo->prepare('INSERT INTO rp_sessions (agent_id, topic_id, session_date, rubric_version, created_by, created_at) VALUES (?,?,?,?,?,?)')
+            ->execute([$agentId, (int)$topic['id'], $date, $rubric['version'], (int)$me['id'], rp_utc($now)]);
+        $sid = (int)$pdo->lastInsertId();
+        $inv = rp_create_invite($pdo, $config, $map, $me, $sid, $now);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
+    audit($pdo, (int)$me['id'], 'roleplay.request', $agentId, ['session_id' => $sid, 'topic_id' => (int)$topic['id']]);
+    return ['session_id' => $sid, 'link' => $inv['link'], 'expires_at' => $inv['expires_at'], 'warning' => $warning];
 }
 
 /** Per-address limit on the public page, so it cannot be hammered. Throws 429. */
@@ -1016,11 +1211,19 @@ function rp_public_submit(PDO $pdo, array $config, Mailer $mailer, string $token
 function rp_notify_pending(PDO $pdo, array $config, Mailer $mailer, array $session, string $extName, int $total, int $max): bool
 {
     try {
-        $agent = $pdo->prepare('SELECT name, upline_id FROM members WHERE id = ?');
+        $agent = $pdo->prepare('SELECT name, upline_id, member_type FROM members WHERE id = ?');
         $agent->execute([(int)$session['agent_id']]);
         $a = $agent->fetch();
         if (!$a) {
             return false;
+        }
+        if (($a['member_type'] ?? '') === 'intern') {      // interns have no upline: whoever took them in gets it, else the super admin
+            $a['upline_id'] = null;
+            $lk = $pdo->prepare('SELECT recruiter_id FROM rp_intern_links WHERE member_id = ?');
+            $lk->execute([(int)$session['agent_id']]);
+            if (($rid = $lk->fetchColumn()) !== false) {
+                $a['upline_id'] = (int)$rid;
+            }
         }
         $to = [];
         if ($a['upline_id'] !== null) {
