@@ -110,14 +110,14 @@ td select{min-height:38px;font-size:.88rem;max-width:11rem}
 'use strict';
 /* Every word the page shows lives here, so a Chinese version can be added later without touching the logic. */
 var T = {
-  tabMine: 'My role plays', tabTeam: 'Team', tabScore: 'Score a session', tabSettings: 'Settings',
+  tabMine: 'My role plays', tabTeam: 'Team & Interns', tabScore: 'Score a session', tabSettings: 'Settings',
   loading: 'Loading…', noMine: 'No role plays yet. When a leader scores your first one it will show here.',
   passed: 'Passed', inProgress: 'In progress', notScored: 'Waiting for confirmation', pending: 'Pending confirmation', rejected: 'Rejected', outside: 'Outside evaluator',
   best: 'Best', latest: 'Latest', sessions: 'sessions', weakest: 'Your weakest skill so far', weakestHint: 'The average of all your confirmed scores, as a share of the full marks.',
   open: 'Open', details: 'Details', close: 'Close', save: 'Save', cancel: 'Cancel', copy: 'Copy', saving: 'Saving…',
   chooseScore: 'Choose a score for', orNotAssessed: 'or tap Not assessed.', notAssessed: 'Not assessed', addNote: '+ Add a note', total: 'Total', toPass: 'points to pass', passMark: 'Pass mark',
   warnNew: 'is not passed yet (best {best} / 100, pass mark {pass}). We advise passing it first. You can still continue.',
-  saved: 'Saved.', copied: 'Copied.', needAgent: 'Choose the agent.', needTopic: 'Choose the topic.',
+  saved: 'Saved.', copied: 'Copied.', needAgent: 'Choose the presenter.', needTopic: 'Choose the topic.',
   inviteTitle: 'Link for an outside evaluator', inviteHint: 'Send this link to a leader outside the team. It works once, for 7 days, and only for this session. They type their name and phone number, score, and submit. They cannot see anything else. Their scores wait for your leader to confirm them.'
 };
 var API = '/members/api/roleplay.php', D = null, tab = null, SKIP = null;
@@ -267,7 +267,7 @@ function drawTeam(p) {
         return '<td class="num">' + (!c ? '<span class="celln">–</span>' : c.status === 'passed' ? '<span class="cellp">✓ ' + sc(c.best) + '</span>' : c.best != null ? '<span class="cellg">' + sc(c.best) + '</span>' : '<span class="celln">…</span>') + '</td>';
       }).join('') + rec + '<td>' + fl.map(function (f) { return '<span class="flag">' + f + '</span>'; }).join('') + '</td></tr>';
     }).join('');
-    return '<div class="tablewrap"><table><thead><tr><th>' + (intern ? 'Intern' : 'Agent') + '</th>' + cols.map(function (t) { return '<th class="num">' + esc(t.name) + '</th>'; }).join('') + (intern ? '<th>Taken in by</th>' : '') + '<th>Follow up</th></tr></thead><tbody>' + body + '</tbody></table></div>';
+    return '<div class="tablewrap"><table><thead><tr><th>' + (intern ? 'Intern' : 'Team member') + '</th>' + cols.map(function (t) { return '<th class="num">' + esc(t.name) + '</th>'; }).join('') + (intern ? '<th>Taken in by</th>' : '') + '<th>Follow up</th></tr></thead><tbody>' + body + '</tbody></table></div>';
   }
   p.innerHTML = '<div class="card"><h2>Your team</h2><p class="hint">✓ passed (best score) · a number = in progress · – not started. Tap a name for their full history.</p>' +
     (A.length ? table(A, false) : '<div class="empty">Nobody in your team can be scored yet.</div>') + '</div>' +
@@ -313,7 +313,7 @@ var F = { agent: '', topic: '', date: today(), session: '', q: '' };
 function drawScore(p) {
   var topics = D.topics.filter(function (t) { return t.active; });
   p.innerHTML = '<div class="card"><h2>Score a role play</h2><p class="hint">Any leader can score any Team member or Intern. The scores count straight away.</p>' +
-    '<label class="f">Agent</label><div id="agentBox"></div>' +
+    '<label class="f">Presenter</label><div id="agentBox"></div>' +
     '<div class="two"><div><label class="f" for="fTopic">Topic</label><select id="fTopic"><option value="">Choose…</option>' + topics.map(function (t) { return '<option value="' + t.id + '"' + (String(t.id) === F.topic ? ' selected' : '') + '>' + esc(t.name) + '</option>'; }).join('') + '</select></div>' +
     '<div><label class="f" for="fDate">Date of the role play</label><input type="date" id="fDate" value="' + esc(F.date) + '" max="' + today() + '"></div></div>' +
     '<div id="sessBox"></div><div id="warnBox"></div><div class="row" id="outRow" hidden><button class="btn" id="fOut" type="button">Ask an outside evaluator instead</button><span class="hint">Makes a link for someone outside the team. Nothing is scored by you.</span></div></div>' +
@@ -331,7 +331,7 @@ function drawScore(p) {
       $('#chg').onclick = function () { F.agent = ''; F.session = ''; F.q = ''; agentBox(); refresh(); var q = $('#fQ'); if (q) q.focus(); };
       return;
     }
-    box.innerHTML = '<input type="search" id="fQ" placeholder="Type a name to search" autocomplete="off" aria-label="Search for the agent" value="' + esc(F.q) + '"><div class="results" id="res" role="listbox" aria-label="Matching people"></div><p class="hint" id="resHint"></p>';
+    box.innerHTML = '<input type="search" id="fQ" placeholder="Type a name to search" autocomplete="off" aria-label="Search for the presenter" value="' + esc(F.q) + '"><div class="results" id="res" role="listbox" aria-label="Matching people"></div><p class="hint" id="resHint"></p>';
     var q = $('#fQ');
     function show() {
       F.q = q.value;
@@ -350,7 +350,7 @@ function drawScore(p) {
     req('GET', null, '?find=1&agent_id=' + F.agent + '&topic_id=' + F.topic + '&date=' + F.date).then(function (r) {
       var sb = $('#sessBox'); if (!sb) return;
       if (r.sessions.length) {
-        sb.innerHTML = '<label class="f">This agent already has a role play on this topic and date</label>' + r.sessions.map(function (s) { return '<label class="chk" style="display:flex;gap:8px;margin:6px 0"><input type="radio" name="fSess" value="' + s.id + '"' + (String(s.id) === F.session ? ' checked' : '') + '> <span>Join it (' + s.evaluations + ' evaluator' + (s.evaluations === 1 ? '' : 's') + ' so far)</span></label>'; }).join('') +
+        sb.innerHTML = '<label class="f">This presenter already has a role play on this topic and date</label>' + r.sessions.map(function (s) { return '<label class="chk" style="display:flex;gap:8px;margin:6px 0"><input type="radio" name="fSess" value="' + s.id + '"' + (String(s.id) === F.session ? ' checked' : '') + '> <span>Join it (' + s.evaluations + ' evaluator' + (s.evaluations === 1 ? '' : 's') + ' so far)</span></label>'; }).join('') +
           '<label class="chk" style="display:flex;gap:8px;margin:6px 0"><input type="radio" name="fSess" value=""' + (!F.session ? ' checked' : '') + '> <span>Start a new session</span></label>';
         sb.querySelectorAll('[name=fSess]').forEach(function (r2) { r2.onchange = function () { F.session = r2.value; warn(); }; });
       }
