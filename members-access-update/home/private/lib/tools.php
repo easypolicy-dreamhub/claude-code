@@ -50,8 +50,8 @@ function tool_catalog(): array
         $t('agency-report', 'Agency Report Generator', 'Admin', 'agency-report'),
         $t('monthly-report', 'Monthly Report Messages', 'Admin', 'monthly-report'),
         $t('nominee-form', 'Nominee Form Filler', 'Admin', 'nominee-form'),
-        // Opens in Gemini, outside this website: the card can be hidden, but the link itself cannot be blocked here.
-        $t('hnw-coach', 'HNW Coach', 'Coaching', '', ['link_only' => true]),
+        // A page on this website (members/hnw-coach/), so the tick below really blocks it for anyone who has not been given it.
+        $t('hnw-coach', 'HNW Coach', 'Coaching', 'hnw-coach'),
         $t('testimonials', 'Testimonials', 'Site Admin', 'testimonials', ['locked' => true]),
         $t('events', 'Events', 'Site Admin', 'events', ['locked' => true]),
         $t('site-settings', 'Site Settings', 'Site Admin', 'site-settings', ['locked' => true]),
