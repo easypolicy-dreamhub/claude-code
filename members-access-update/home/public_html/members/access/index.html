@@ -480,6 +480,7 @@ input[readonly]{background:var(--tile);color:var(--muted)}
     var title = existing ? (existing.status === 'new' ? 'Set up ' + existing.email : 'Bring back ' + (existing.name || existing.email)) : 'Add a person';
     var type = existing && existing.type && existing.type !== 'team' ? existing.type : (existing ? 'admin' : 'team');
     var start = type === 'team' ? 'basic' : 'none';
+    var rank = 'agent', upline = String(D.me.id);
     openDlg(title, '', function (body) {
       var err = el('p', { 'class': 'err', role: 'alert', hidden: true });
       if (existing && existing.status === 'new') body.appendChild(el('div', { 'class': 'banner warn' }, [el('span', { 'class': 'dot' }), el('div', { text: 'This email is already on the Cloudflare list, so nothing changes there. It just has no name or dashboard tools here yet' + (existing.tools.indexOf('client-portal') >= 0 ? ', and it already uses the Client Portal (that stays on).' : '. Until you set it up, they get no toolkit tools.') })]));
@@ -496,14 +497,30 @@ input[readonly]{background:var(--tile);color:var(--muted)}
 
       var typeBox = el('div', { 'class': 'types', role: 'group', 'aria-label': 'Type' });
       var startBox = el('div', {});
-      var types = [['team', 'Team member', 'Your agents and leaders. Appears in the Team tree. Rank and upline are set on the Team page.'], ['admin', 'Admin', 'Staff with their own job, such as the agency report or monthly report. Not in your team tree.'], ['tester', 'Tester', 'Helping you test the system. Not in your team tree.'], ['intern', 'Intern', 'On an internship. Not in your team tree. Starts with no tools: tick what they need.'], ['training', 'Training committee', 'Agency training committee members who are not on your team. Not in your team tree. Starts with no tools: tick Training Scheduler.']];
+      var types = [['team', 'Team member', 'Your agents and leaders. Appears in the Team tree. Choose their rank and upline below.'], ['admin', 'Admin', 'Staff with their own job, such as the agency report or monthly report. Not in your team tree.'], ['tester', 'Tester', 'Helping you test the system. Not in your team tree.'], ['intern', 'Intern', 'On an internship. Not in your team tree. Starts with no tools: tick what they need.'], ['training', 'Training committee', 'Agency training committee members who are not on your team. Not in your team tree. Starts with no tools: tick Training Scheduler.']];
       var drawTypes = function () {
         typeBox.innerHTML = '';
         types.forEach(function (t) {
-          typeBox.appendChild(el('button', { type: 'button', 'class': 'type', 'aria-pressed': String(type === t[0]), onclick: function () { type = t[0]; start = type === 'team' ? 'basic' : 'none'; drawTypes(); drawStart(); } }, [el('div', {}, [el('b', { text: t[1] }), el('span', { text: t[2] })])]));
+          typeBox.appendChild(el('button', { type: 'button', 'class': 'type', 'aria-pressed': String(type === t[0]), onclick: function () { type = t[0]; start = type === 'team' ? 'basic' : 'none'; drawTypes(); drawStart(); drawTeam(); } }, [el('div', {}, [el('b', { text: t[1] }), el('span', { text: t[2] })])]));
         });
       };
       var copySel = el('select', { 'aria-label': 'Copy tools from' }, D.people.filter(function (o) { return o.id && o.status === 'ok' && !o.super; }).map(function (o) { return el('option', { value: String(o.id), text: o.name || o.email }); }));
+      var teamBox = el('div', {});
+      var drawTeam = function () {
+        teamBox.innerHTML = '';
+        if (type !== 'team') return;
+        var ranks = D.ranks || { agent: 'Agent', unit_manager: 'Unit Manager', group_manager: 'Group Manager' };
+        var rankSel = el('select', { id: 'aRank' }, Object.keys(ranks).map(function (k) { return el('option', { value: k, text: ranks[k] }); }));
+        rankSel.value = rank;
+        rankSel.addEventListener('change', function () { rank = rankSel.value; });
+        var upSel = el('select', { id: 'aUpline' }, (D.uplines || []).filter(function (u) { return !existing || u.id !== existing.id; }).map(function (u) {
+          return el('option', { value: String(u.id), text: u.name + (u.rank && ranks[u.rank] ? ' (' + ranks[u.rank] + ')' : (u.super ? ' (you)' : '')) });
+        }));
+        upSel.value = upline;
+        upSel.addEventListener('change', function () { upline = upSel.value; });
+        teamBox.appendChild(el('div', {}, [el('label', { 'class': 'f', 'for': 'aRank', text: 'Rank' }), rankSel]));
+        teamBox.appendChild(el('div', { style: 'margin-top:10px' }, [el('label', { 'class': 'f', 'for': 'aUpline', text: 'Upline (their recruiter)' }), upSel, el('p', { 'class': 'hint', text: 'Shows in the Team tree straight away. You can still change it later on the Team page.' })]));
+      };
       var drawStart = function () {
         startBox.innerHTML = '';
         var opts = [['basic', 'Basic set', 'Servicing, Sales and Recruitment tools, plus Training Resources'], ['none', 'Nothing', 'Switch tools on afterwards']];
@@ -517,13 +534,15 @@ input[readonly]{background:var(--tile);color:var(--muted)}
         if (start === 'copy') startBox.appendChild(el('div', { style: 'margin-top:8px' }, [copySel]));
       };
       body.appendChild(el('div', {}, [el('label', { 'class': 'f', text: 'Type' }), typeBox]));
+      body.appendChild(teamBox);
       body.appendChild(startBox);
-      drawTypes(); drawStart();
+      drawTypes(); drawStart(); drawTeam();
       body.appendChild(err);
       var go = el('button', { type: 'button', 'class': 'btn primary', text: existing ? 'Save and switch on' : 'Add person' });
       go.addEventListener('click', function () {
         go.disabled = true; err.hidden = true;
         var payload = { action: 'add', email: emailIn.value, name: nameIn.value, type: type };
+        if (type === 'team') { payload.rank = rank; payload.upline_id = +upline; }
         if (start === 'basic') payload.tools = D.basic; else if (start === 'none') payload.tools = []; else payload.copy_from = +copySel.value;
         req('POST', payload).then(function (d) {
           take(d); dlg.close();

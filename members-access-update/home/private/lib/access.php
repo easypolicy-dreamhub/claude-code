@@ -68,6 +68,35 @@ function access_clean_type(string $raw): string
     return $raw;
 }
 
+/** Rank for a new Team member. Empty = agent. */
+function access_clean_rank($raw): string
+{
+    $r = trim((string)($raw ?? ''));
+    if ($r === '') {
+        return 'agent';
+    }
+    $ranks = defined('RANKS') ? RANKS : ['agent', 'unit_manager', 'group_manager'];
+    $ranks = array_keys($ranks) === range(0, count($ranks) - 1) ? $ranks : array_keys($ranks);
+    if (!in_array($r, $ranks, true)) {
+        throw new HttpError(422, 'Choose Agent, Unit Manager or Group Manager.');
+    }
+    return $r;
+}
+
+/** Upline for a new Team member. Empty = the person adding them. Must be an active Team member or the super admin. */
+function access_clean_upline(array $map, $raw, int $defaultId, ?int $memberId = null): int
+{
+    $s = trim((string)($raw ?? ''));
+    $id = $s === '' ? $defaultId : (int)$s;
+    if (!isset($map[$id]) || !$map[$id]['is_active'] || (member_type($map[$id]) !== 'team' && !tool_is_super($map[$id]))) {
+        throw new HttpError(422, 'Choose an upline who is an active Team member.');
+    }
+    if ($memberId !== null && would_create_cycle($map, $memberId, $id)) {
+        throw new HttpError(422, 'That upline would put this person under themselves.');
+    }
+    return $id;
+}
+
 /** The tools a new person starts with: a Team member gets the basic set; an Admin, Tester or Intern gets nothing (tick what they need). */
 function default_tools_for(string $type): array
 {
@@ -77,6 +106,19 @@ function default_tools_for(string $type): array
 function grant_default_tools(PDO $pdo, int $memberId, string $type = 'team'): void
 {
     set_ticked_tools($pdo, $memberId, default_tools_for($type));
+}
+
+/** Who can be picked as an upline when adding a Team member: active Team members and the super admin. */
+function access_upline_choices(array $map): array
+{
+    $out = [];
+    foreach ($map as $m) {
+        if ($m['is_active'] && (member_type($m) === 'team' || tool_is_super($m))) {
+            $out[] = ['id' => (int)$m['id'], 'name' => (string)$m['name'], 'rank' => (string)($m['rank_label'] ?? ''), 'super' => tool_is_super($m)];
+        }
+    }
+    usort($out, static fn (array $a, array $b): int => strcasecmp($a['name'], $b['name']));
+    return $out;
 }
 
 /**
@@ -135,6 +177,8 @@ function access_overview(PDO $pdo, ?CfPolicy $cf, array $map): array
         'groups' => TOOL_GROUPS,
         'types' => MEMBER_TYPES,
         'basic' => basic_keys(),
+        'uplines' => access_upline_choices($map),
+        'ranks' => ['agent' => 'Agent', 'unit_manager' => 'Unit Manager', 'group_manager' => 'Group Manager'],
         'cloudflare' => ['connected' => $cf !== null && $cfError === null, 'configured' => $cf !== null, 'error' => $cfError, 'other_rules' => $other],
     ];
 }
@@ -169,6 +213,13 @@ function access_add(PDO $pdo, ?CfPolicy $cf, array $actor, array $in): array
         $tools = default_tools_for($type);
     }
 
+    $rank = 'agent';
+    $uplineId = null;
+    if ($type === 'team') {
+        $rank = access_clean_rank($in['rank'] ?? '');
+        $uplineId = access_clean_upline($map, $in['upline_id'] ?? '', (int)$actor['id'], $existing !== null ? (int)$existing['id'] : null);
+    }
+
     access_trace('add: checked, type=' . $type . ', tools=' . count($tools));
     $cfState = 'not_connected';
     $cfAdded = false;
@@ -183,15 +234,16 @@ function access_add(PDO $pdo, ?CfPolicy $cf, array $actor, array $in): array
     try {
         if ($existing === null) {
             $m = create_member($pdo, (int)$actor['id'], [
-                'email' => $email, 'name' => $name, 'rank' => 'agent',
-                'upline_id' => $type === 'team' ? (int)$actor['id'] : null,
+                'email' => $email, 'name' => $name, 'rank' => $rank,
+                'upline_id' => $uplineId,
             ]);
             $id = (int)$m['id'];
         } else {
             $id = (int)$existing['id'];
             $up = $existing['upline_id'];
-            if ($type === 'team' && $up === null) {
-                $up = (int)$actor['id'];
+            if ($type === 'team') {
+                $up = $uplineId;
+                $pdo->prepare('UPDATE members SET rank_label = ? WHERE id = ?')->execute([$rank, $id]);
             }
             if ($type !== 'team') {
                 $up = null;
@@ -200,7 +252,7 @@ function access_add(PDO $pdo, ?CfPolicy $cf, array $actor, array $in): array
         }
         $pdo->prepare('UPDATE members SET member_type = ? WHERE id = ?')->execute([$type, $id]);
         set_ticked_tools($pdo, $id, $tools);   // keeps only the stored tools; the Client Portal is handled below
-        audit($pdo, (int)$actor['id'], 'access.add', $id, ['email' => $email, 'type' => $type, 'tools' => count($tools)]);
+        audit($pdo, (int)$actor['id'], 'access.add', $id, ['email' => $email, 'type' => $type, 'tools' => count($tools)] + ($type === 'team' ? ['rank' => $rank, 'upline_id' => $uplineId] : []));
         $pdo->commit();
         access_trace('add: saved on the site');
     } catch (Throwable $e) {
