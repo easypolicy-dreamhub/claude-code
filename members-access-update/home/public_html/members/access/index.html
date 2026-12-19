@@ -480,7 +480,7 @@ input[readonly]{background:var(--tile);color:var(--muted)}
     var title = existing ? (existing.status === 'new' ? 'Set up ' + existing.email : 'Bring back ' + (existing.name || existing.email)) : 'Add a person';
     var type = existing && existing.type && existing.type !== 'team' ? existing.type : (existing ? 'admin' : 'team');
     var start = type === 'team' ? 'basic' : 'none';
-    var rank = 'agent', upline = String(D.me.id);
+    var rank = 'agent', upline = '';
     openDlg(title, '', function (body) {
       var err = el('p', { 'class': 'err', role: 'alert', hidden: true });
       if (existing && existing.status === 'new') body.appendChild(el('div', { 'class': 'banner warn' }, [el('span', { 'class': 'dot' }), el('div', { text: 'This email is already on the Cloudflare list, so nothing changes there. It just has no name or dashboard tools here yet' + (existing.tools.indexOf('client-portal') >= 0 ? ', and it already uses the Client Portal (that stays on).' : '. Until you set it up, they get no toolkit tools.') })]));
@@ -508,6 +508,7 @@ input[readonly]{background:var(--tile);color:var(--muted)}
       var teamBox = el('div', {});
       var drawTeam = function () {
         teamBox.innerHTML = '';
+        if (syncGo) syncGo();
         if (type !== 'team') return;
         var ranks = D.ranks || { agent: 'Agent', unit_manager: 'Unit Manager', group_manager: 'Group Manager' };
         var rankSel = el('select', { id: 'aRank' }, Object.keys(ranks).map(function (k) { return el('option', { value: k, text: ranks[k] }); }));
@@ -516,10 +517,11 @@ input[readonly]{background:var(--tile);color:var(--muted)}
         var upSel = el('select', { id: 'aUpline' }, (D.uplines || []).filter(function (u) { return !existing || u.id !== existing.id; }).map(function (u) {
           return el('option', { value: String(u.id), text: u.name + (u.rank && ranks[u.rank] ? ' (' + ranks[u.rank] + ')' : (u.super ? ' (you)' : '')) });
         }));
+        upSel.insertBefore(el('option', { value: '', text: '— Choose upline —' }), upSel.firstChild);
         upSel.value = upline;
-        upSel.addEventListener('change', function () { upline = upSel.value; });
+        upSel.addEventListener('change', function () { upline = upSel.value; syncGo(); });
         teamBox.appendChild(el('div', {}, [el('label', { 'class': 'f', 'for': 'aRank', text: 'Rank' }), rankSel]));
-        teamBox.appendChild(el('div', { style: 'margin-top:10px' }, [el('label', { 'class': 'f', 'for': 'aUpline', text: 'Upline (their recruiter)' }), upSel, el('p', { 'class': 'hint', text: 'Shows in the Team tree straight away. You can still change it later on the Team page.' })]));
+        teamBox.appendChild(el('div', { style: 'margin-top:10px' }, [el('label', { 'class': 'f', 'for': 'aUpline', text: 'Upline (their recruiter)' }), upSel, el('p', { 'class': 'hint', text: 'Required. Shows in the Team tree straight away. ' }), el('a', { href: '/members/team/', target: '_blank', rel: 'noopener', text: 'WhatsApp number or link code? Set those on the Team page.' })]));
       };
       var drawStart = function () {
         startBox.innerHTML = '';
@@ -539,7 +541,10 @@ input[readonly]{background:var(--tile);color:var(--muted)}
       drawTypes(); drawStart(); drawTeam();
       body.appendChild(err);
       var go = el('button', { type: 'button', 'class': 'btn primary', text: existing ? 'Save and switch on' : 'Add person' });
+      var syncGo = function () { go.disabled = type === 'team' && !upline; };
+      syncGo();
       go.addEventListener('click', function () {
+        if (type === 'team' && !upline) return;
         go.disabled = true; err.hidden = true;
         var payload = { action: 'add', email: emailIn.value, name: nameIn.value, type: type };
         if (type === 'team') { payload.rank = rank; payload.upline_id = +upline; }

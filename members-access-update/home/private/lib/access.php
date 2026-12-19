@@ -83,11 +83,14 @@ function access_clean_rank($raw): string
     return $r;
 }
 
-/** Upline for a new Team member. Empty = the person adding them. Must be an active Team member or the super admin. */
-function access_clean_upline(array $map, $raw, int $defaultId, ?int $memberId = null): int
+/** Upline for a new Team member. Required: the owner always chooses. Must be an active Team member or the super admin. */
+function access_clean_upline(array $map, $raw, ?int $memberId = null): int
 {
     $s = trim((string)($raw ?? ''));
-    $id = $s === '' ? $defaultId : (int)$s;
+    if ($s === '') {
+        throw new HttpError(422, 'Choose an upline for this Team member.');
+    }
+    $id = (int)$s;
     if (!isset($map[$id]) || !$map[$id]['is_active'] || (member_type($map[$id]) !== 'team' && !tool_is_super($map[$id]))) {
         throw new HttpError(422, 'Choose an upline who is an active Team member.');
     }
@@ -217,7 +220,7 @@ function access_add(PDO $pdo, ?CfPolicy $cf, array $actor, array $in): array
     $uplineId = null;
     if ($type === 'team') {
         $rank = access_clean_rank($in['rank'] ?? '');
-        $uplineId = access_clean_upline($map, $in['upline_id'] ?? '', (int)$actor['id'], $existing !== null ? (int)$existing['id'] : null);
+        $uplineId = access_clean_upline($map, $in['upline_id'] ?? '', $existing !== null ? (int)$existing['id'] : null);
     }
 
     access_trace('add: checked, type=' . $type . ', tools=' . count($tools));

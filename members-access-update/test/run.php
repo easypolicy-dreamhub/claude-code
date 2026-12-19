@@ -19,10 +19,12 @@ function t(string $n, bool $ok, string $x = ''): void { global $pass, $fail; $ok
 function fails(callable $f): ?int { try { $f(); return null; } catch (HttpError $e) { return $e->status; } }
 $boss = load_member_map($pdo)[1];
 $row = fn(string $e) => $pdo->query("SELECT * FROM members WHERE email='$e'")->fetch();
-$add = fn(array $in) => access_add($pdo, null, $boss, $in + ['name' => 'N', 'type' => 'team']);
+$add = fn(array $in) => access_add($pdo, null, $boss, $in + ['name' => 'N', 'type' => 'team', 'upline_id' => 1]);
 
 $add(['email' => 'a1@x.com']);
-t('default: upline = actor, rank agent', $row('a1@x.com')['upline_id'] == 1 && $row('a1@x.com')['rank_label'] === 'agent');
+t('rank defaults to agent', $row('a1@x.com')['rank_label'] === 'agent' && $row('a1@x.com')['upline_id'] == 1);
+t('no upline sent = 422, nothing saved', fails(fn() => access_add($pdo, null, $boss, ['email' => 'nu@x.com', 'name' => 'N', 'type' => 'team'])) === 422 && !$row('nu@x.com'));
+t('blank upline string = 422', fails(fn() => access_add($pdo, null, $boss, ['email' => 'nu@x.com', 'name' => 'N', 'type' => 'team', 'upline_id' => ''])) === 422);
 $add(['email' => 'a2@x.com', 'rank' => 'unit_manager', 'upline_id' => 2]);
 t('custom rank + upline saved', $row('a2@x.com')['upline_id'] == 2 && $row('a2@x.com')['rank_label'] === 'unit_manager');
 t('create_member got the same values', end($GLOBALS['created'])['rank'] === 'unit_manager' && end($GLOBALS['created'])['upline_id'] === 2);
@@ -33,17 +35,20 @@ t('upline inactive 422', fails(fn() => $add(['email' => 'b3@x.com', 'upline_id' 
 t('upline not team (admin) 422', fails(fn() => $add(['email' => 'b4@x.com', 'upline_id' => 4])) === 422);
 t('nothing half-saved on bad input', !$row('b1@x.com') && !$row('b2@x.com') && !$row('b3@x.com') && !$row('b4@x.com'));
 $n = count($GLOBALS['created']);
-$add(['email' => 'ad2@x.com', 'type' => 'admin', 'rank' => 'unit_manager', 'upline_id' => 2]);
+access_add($pdo, null, $boss, ['name'=>'A','email' => 'ad2@x.com', 'type' => 'admin', 'rank' => 'unit_manager', 'upline_id' => 2]);
 t('admin type ignores rank/upline', $row('ad2@x.com')['upline_id'] === null && $row('ad2@x.com')['member_type'] === 'admin' && end($GLOBALS['created'])['upline_id'] === null && end($GLOBALS['created'])['rank'] === 'agent');
-$add(['email' => 'int@x.com', 'type' => 'intern', 'upline_id' => 'garbage']);
+access_add($pdo, null, $boss, ['email' => 'int@x.com', 'name' => 'I', 'type' => 'intern', 'upline_id' => 'garbage']);
+access_add($pdo, null, $boss, ['email' => 'int2@x.com', 'name' => 'I', 'type' => 'intern']);
+t('intern/admin need no upline', (bool)$row('int2@x.com'));
 t('intern with junk upline still fine', $row('int@x.com')['upline_id'] === null);
 // bring back a removed person
 $add(['email' => 'old@x.com', 'rank' => 'unit_manager', 'upline_id' => 3]);
 $o = $row('old@x.com');
 t('bring-back: active, new upline + rank', $o['is_active'] == 1 && $o['upline_id'] == 3 && $o['rank_label'] === 'unit_manager');
 $pdo->exec("UPDATE members SET is_active=0 WHERE id=5");
+t('bring-back without upline 422', fails(fn() => access_add($pdo, null, $boss, ['email' => 'old@x.com', 'name' => 'O', 'type' => 'team'])) === 422);
 $add(['email' => 'old@x.com']);
-t('bring-back default: upline = actor, rank agent', $row('old@x.com')['upline_id'] == 1 && $row('old@x.com')['rank_label'] === 'agent');
+t('bring-back default rank agent', $row('old@x.com')['rank_label'] === 'agent');
 $pdo->exec("UPDATE members SET is_active=0 WHERE id=5; INSERT INTO members (id,email,name,upline_id,is_active) VALUES (60,'kid@x.com','Kid',5,1)");
 t('bring-back under own downline 422 (cycle)', fails(fn() => $add(['email' => 'old@x.com', 'upline_id' => 60])) === 422);
 t('super admin as upline allowed', ($add(['email' => 'a9@x.com', 'upline_id' => 1]) && $row('a9@x.com')['upline_id'] == 1));
