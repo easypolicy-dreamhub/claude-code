@@ -20,7 +20,7 @@ const state = { me: { id: 1, name: 'Boss' }, people: [{ id: 2, email: 'um@x.com'
   ok('Rank default agent, Upline blank', await p.inputValue('#aRank') === 'agent' && await p.inputValue('#aUpline') === '');
   await p.fill('#aEmail', 'new@x.com'); await p.fill('#aName', 'New');
   ok('Add disabled until upline chosen', await p.locator('dialog button.primary:text-is("Add person")').isDisabled());
-  ok('link to Team page', await p.locator('dialog a[href="/members/team/"]').count() === 1);
+  ok('no Team link before saving', await p.locator('dialog a[href="/members/team/"]').count() === 0);
   ok('upline label has rank', (await p.locator('#aUpline option').allTextContents()).includes('Ann UM (Unit Manager)'));
   await p.click('button.type:has-text("Admin")'); ok('Admin hides Rank/Upline', await p.locator('#aRank').count() === 0);
   await p.click('button.type:has-text("Team member")'); ok('Team shows them again', await p.locator('#aRank').count() === 1);
@@ -28,10 +28,15 @@ const state = { me: { id: 1, name: 'Boss' }, people: [{ id: 2, email: 'um@x.com'
   ok('Add enabled after choosing', await p.locator('dialog button.primary:text-is("Add person")').isEnabled()); await p.click('dialog button.primary:text-is("Add person")');
   await p.waitForTimeout(300);
   const t = posts.find(x => x.action === 'add');
+  ok('confirmation stays open', await p.locator('dialog[open]').count() === 1 && await p.locator('dialog:has-text("New is added")').count() === 1);
+  ok('confirmation names rank + upline', await p.locator('dialog:has-text("Unit Manager under Ann UM")').count() === 1);
+  ok('Open Team page link now present', await p.locator('dialog a[href="/members/team/"]:text-is("Open Team page")').count() === 1);
+  await p.click('dialog button:text-is("Done")'); ok('Done closes it', await p.locator('dialog[open]').count() === 0);
   ok('payload has rank + upline_id', t && t.rank === 'unit_manager' && t.upline_id === 2 && t.type === 'team');
   await p.locator('button:has-text("+ Add person")').click(); await p.waitForSelector('#aEmail');
   await p.click('button.type:has-text("Intern")'); ok('Intern: Add enabled with no upline', await p.locator('dialog button.primary:text-is("Add person")').isEnabled()); await p.fill('#aEmail', 'i@x.com'); await p.fill('#aName', 'I'); await p.click('dialog button.primary:text-is("Add person")'); await p.waitForTimeout(300);
   const i = posts.filter(x => x.action === 'add')[1];
+  ok('intern closes straight away, no confirmation', await p.locator('dialog[open]').count() === 0);
   ok('intern payload has no rank/upline', i && i.type === 'intern' && !('rank' in i) && !('upline_id' in i));
   ok('no JS errors', errs.length === 0); if (errs.length) console.log(errs);
   console.log(`\n${pass} passed, ${fail} failed`); await b.close(); process.exit(fail ? 1 : 0);

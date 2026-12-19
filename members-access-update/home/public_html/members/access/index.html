@@ -521,7 +521,7 @@ input[readonly]{background:var(--tile);color:var(--muted)}
         upSel.value = upline;
         upSel.addEventListener('change', function () { upline = upSel.value; syncGo(); });
         teamBox.appendChild(el('div', {}, [el('label', { 'class': 'f', 'for': 'aRank', text: 'Rank' }), rankSel]));
-        teamBox.appendChild(el('div', { style: 'margin-top:10px' }, [el('label', { 'class': 'f', 'for': 'aUpline', text: 'Upline (their recruiter)' }), upSel, el('p', { 'class': 'hint', text: 'Required. Shows in the Team tree straight away. ' }), el('a', { href: '/members/team/', target: '_blank', rel: 'noopener', text: 'WhatsApp number or link code? Set those on the Team page.' })]));
+        teamBox.appendChild(el('div', { style: 'margin-top:10px' }, [el('label', { 'class': 'f', 'for': 'aUpline', text: 'Upline (their recruiter)' }), upSel, el('p', { 'class': 'hint', text: 'Required. Shows in the Team tree straight away.' })]));
       };
       var drawStart = function () {
         startBox.innerHTML = '';
@@ -550,11 +550,22 @@ input[readonly]{background:var(--tile);color:var(--muted)}
         if (type === 'team') { payload.rank = rank; payload.upline_id = +upline; }
         if (start === 'basic') payload.tools = D.basic; else if (start === 'none') payload.tools = []; else payload.copy_from = +copySel.value;
         req('POST', payload).then(function (d) {
-          take(d); dlg.close();
+          take(d);
           var cf = d.result && d.result.cloudflare;
           var who = nameIn.value.trim() || emailIn.value.trim();
-          toast(!cf || cf === 'not_connected' ? who + ' saved. Cloudflare is not connected, so add the email in Zero Trust yourself.'
-            : (d.result.cloudflare_added ? who + ' added. Cloudflare updated, they can log in now.' : who + ' set up. Their email was already on Cloudflare, so nothing changed there.'));
+          var msg = !cf || cf === 'not_connected' ? who + ' saved. Cloudflare is not connected, so add the email in Zero Trust yourself.'
+            : (d.result.cloudflare_added ? who + ' added. Cloudflare updated, they can log in now.' : who + ' set up. Their email was already on Cloudflare, so nothing changed there.');
+          if (type !== 'team') { dlg.close(); toast(msg); return; }
+          // Team member: stay open and confirm, so the Team page link appears only once they really exist there.
+          var ranks = D.ranks || {}, upName = '';
+          (D.uplines || []).forEach(function (u) { if (String(u.id) === upline) upName = u.name; });
+          body.innerHTML = '';
+          body.appendChild(el('div', { 'class': 'banner ok', role: 'status' }, [el('span', { 'class': 'dot' }), el('div', {}, [el('b', { text: who + ' is added' }), el('div', { text: (ranks[rank] || rank) + ' under ' + upName + '. They are in the Team tree now.' }), el('div', { text: msg })])]));
+          body.appendChild(el('p', { 'class': 'hint', text: 'Need their WhatsApp number or personal link code? Set those on the Team page.' }));
+          body.appendChild(el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:12px' }, [
+            el('a', { 'class': 'btn primary', href: '/members/team/', target: '_blank', rel: 'noopener', text: 'Open Team page' }),
+            el('button', { type: 'button', 'class': 'btn', text: 'Done', onclick: function () { dlg.close(); } })]));
+          toast(msg);
         }).catch(function (e) { go.disabled = false; err.textContent = e.message; err.hidden = false; err.scrollIntoView({ block: 'nearest' }); });
       });
       body.appendChild(el('div', {}, [go]));
