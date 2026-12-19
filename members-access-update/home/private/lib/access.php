@@ -158,7 +158,7 @@ function access_overview(PDO $pdo, ?CfPolicy $cf, array $map): array
         }
         $seen[$m['email']] = true;
         $people[] = [
-            'id' => (int)$m['id'], 'email' => $m['email'], 'name' => $m['name'], 'type' => member_type($m),
+            'id' => (int)$m['id'], 'email' => $m['email'], 'name' => $m['name'], 'type' => member_type($m), 'rank' => (string)($m['rank_label'] ?? ''),
             'super' => tool_is_super($m), 'active' => (bool)$m['is_active'], 'in_cloudflare' => $inCf, 'suspended' => !empty($m['is_suspended']),
             'tools' => tool_is_super($m) ? $switchable : array_values(array_merge(array_intersect($grantable, $ticks[(int)$m['id']] ?? []), in_array($m['email'], $portalOn, true) ? ['client-portal'] : [])),
             'status' => !$m['is_active'] ? 'removed_still_in_cloudflare' : ($inCf === false ? 'not_in_cloudflare' : 'ok'),
@@ -307,7 +307,9 @@ function access_update(PDO $pdo, array $actor, int $id, array $in): void
             $set['upline_id'] = null;
             $set['is_team_admin'] = 0;
         } elseif ($type === 'team') {
-            $set['upline_id'] = (int)$actor['id'];
+            // Becoming a Team member: the owner chooses the upline (required) and may set the rank.
+            $set['upline_id'] = access_clean_upline($map, $in['upline_id'] ?? '', $id);
+            $set['rank_label'] = access_clean_rank($in['rank'] ?? ($cur['rank_label'] ?? ''));
         }
         $set['member_type'] = $type;
     }

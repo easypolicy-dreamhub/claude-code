@@ -364,6 +364,19 @@ input[readonly]{background:var(--tile);color:var(--muted)}
   dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
   dlg.addEventListener('close', function () { if (D) render(); });
 
+  // Shown after someone becomes a Team member: confirms the placement and offers the Team page (they exist there by now).
+  function teamConfirm(body, title, rankKey, uplineId, msg, extraBtn) {
+    var ranks = D.ranks || {}, upName = '';
+    (D.uplines || []).forEach(function (u) { if (String(u.id) === String(uplineId)) upName = u.name; });
+    body.innerHTML = '';
+    body.appendChild(el('div', { 'class': 'banner ok', role: 'status' }, [el('span', { 'class': 'dot' }), el('div', {}, [el('b', { text: title }), el('div', { text: (ranks[rankKey] || rankKey) + ' under ' + upName + '. They are in the Team tree now.' }), msg ? el('div', { text: msg }) : null])]));
+    body.appendChild(el('p', { 'class': 'hint', text: 'Need their WhatsApp number or personal link code? Set those on the Team page.' }));
+    body.appendChild(el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:12px' }, [
+      el('a', { 'class': 'btn primary', href: '/members/team/', target: '_blank', rel: 'noopener', text: 'Open Team page' }),
+      extraBtn || null,
+      el('button', { type: 'button', 'class': 'btn', text: 'Done', onclick: function () { dlg.close(); } })]));
+  }
+
   function personDialog(email) {
     var p = byEmail(email);
     if (!p) return;
@@ -388,12 +401,43 @@ input[readonly]{background:var(--tile);color:var(--muted)}
       var detailKids = [el('div', {}, [el('label', { 'class': 'f', 'for': 'pName', text: 'Name' }), nameIn])];
       typeSel = el('select', { id: 'pType' }, ['team', 'admin', 'tester', 'intern', 'training'].map(function (t) { return el('option', { value: t, selected: p.type === t, text: typeName(t) }); }));
       detailKids.push(el('div', {}, [el('label', { 'class': 'f', 'for': 'pType', text: 'Type' }), typeSel]));
-      var save = el('button', { type: 'button', 'class': 'btn small', text: 'Save', onclick: function () {
+      // Switching a non-team person to Team member: the owner picks Rank and Upline here (Upline required), like "Add a person".
+      var toTeam = function () { return typeSel.value === 'team' && p.type !== 'team'; };
+      var pRank = (D.ranks && D.ranks[p.rank]) ? p.rank : 'agent', pUp = '';
+      var placeBox = el('div', { style: 'margin-top:10px' });
+      var save = el('button', { type: 'button', 'class': 'btn small', text: 'Save' });
+      var syncSave = function () { save.disabled = toTeam() && !pUp; };
+      var drawPlace = function () {
+        placeBox.innerHTML = '';
+        syncSave();
+        if (!toTeam()) return;
+        var ranks = D.ranks || { agent: 'Agent', unit_manager: 'Unit Manager', group_manager: 'Group Manager' };
+        var rSel = el('select', { id: 'pRank' }, Object.keys(ranks).map(function (k) { return el('option', { value: k, text: ranks[k] }); }));
+        rSel.value = pRank; rSel.addEventListener('change', function () { pRank = rSel.value; });
+        var uSel = el('select', { id: 'pUpline' }, [el('option', { value: '', text: '— Choose upline —' })].concat((D.uplines || []).filter(function (u) { return u.id !== p.id; }).map(function (u) {
+          return el('option', { value: String(u.id), text: u.name + (u.rank && ranks[u.rank] ? ' (' + ranks[u.rank] + ')' : (u.super ? ' (you)' : '')) });
+        })));
+        uSel.value = pUp; uSel.addEventListener('change', function () { pUp = uSel.value; syncSave(); });
+        placeBox.appendChild(el('div', {}, [el('label', { 'class': 'f', 'for': 'pRank', text: 'Rank' }), rSel]));
+        placeBox.appendChild(el('div', { style: 'margin-top:10px' }, [el('label', { 'class': 'f', 'for': 'pUpline', text: 'Upline (their recruiter)' }), uSel, el('p', { 'class': 'hint', text: 'Required. Shows in the Team tree straight away.' })]));
+      };
+      typeSel.addEventListener('change', drawPlace);
+      save.addEventListener('click', function () {
+        if (toTeam() && !pUp) return;
         save.disabled = true;
         var payload = { action: 'update', id: p.id, name: nameIn.value }; if (typeSel) payload.type = typeSel.value;
-        req('POST', payload).then(function (d) { take(d); toast('Saved.'); personDialog(p.email); }).catch(function (e) { save.disabled = false; err.textContent = e.message; err.hidden = false; });
-      } });
-      body.appendChild(el('div', { 'class': 'sec' }, [el('div', { 'class': 'two' }, detailKids), el('p', { 'class': 'hint', text: 'Team member: in your team tree (rank and upline are on the Team page). Admin, Tester, Intern or Training committee: outside the tree, only see their own data.' }), el('div', { style: 'margin-top:10px' }, [save]), err]));
+        var becameTeam = toTeam();
+        if (becameTeam) { payload.rank = pRank; payload.upline_id = +pUp; }
+        req('POST', payload).then(function (d) {
+          take(d);
+          if (becameTeam) {
+            teamConfirm(body, (nameIn.value.trim() || p.email) + ' is a Team member now', pRank, pUp, '', el('button', { type: 'button', 'class': 'btn', text: 'Keep editing', onclick: function () { personDialog(p.email); } }));
+            toast('Saved.');
+          } else { toast('Saved.'); personDialog(p.email); }
+        }).catch(function (e) { save.disabled = false; err.textContent = e.message; err.hidden = false; });
+      });
+      body.appendChild(el('div', { 'class': 'sec' }, [el('div', { 'class': 'two' }, detailKids), el('p', { 'class': 'hint', text: 'Team member: in your team tree. Admin, Tester, Intern or Training committee: outside the tree, only see their own data.' }), placeBox, el('div', { style: 'margin-top:10px' }, [save]), err]));
+      drawPlace();
 
       // tools
       var sum = el('div', { 'class': 'sum' });
@@ -557,14 +601,7 @@ input[readonly]{background:var(--tile);color:var(--muted)}
             : (d.result.cloudflare_added ? who + ' added. Cloudflare updated, they can log in now.' : who + ' set up. Their email was already on Cloudflare, so nothing changed there.');
           if (type !== 'team') { dlg.close(); toast(msg); return; }
           // Team member: stay open and confirm, so the Team page link appears only once they really exist there.
-          var ranks = D.ranks || {}, upName = '';
-          (D.uplines || []).forEach(function (u) { if (String(u.id) === upline) upName = u.name; });
-          body.innerHTML = '';
-          body.appendChild(el('div', { 'class': 'banner ok', role: 'status' }, [el('span', { 'class': 'dot' }), el('div', {}, [el('b', { text: who + ' is added' }), el('div', { text: (ranks[rank] || rank) + ' under ' + upName + '. They are in the Team tree now.' }), el('div', { text: msg })])]));
-          body.appendChild(el('p', { 'class': 'hint', text: 'Need their WhatsApp number or personal link code? Set those on the Team page.' }));
-          body.appendChild(el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:12px' }, [
-            el('a', { 'class': 'btn primary', href: '/members/team/', target: '_blank', rel: 'noopener', text: 'Open Team page' }),
-            el('button', { type: 'button', 'class': 'btn', text: 'Done', onclick: function () { dlg.close(); } })]));
+          teamConfirm(body, who + ' is added', rank, upline, msg, null);
           toast(msg);
         }).catch(function (e) { go.disabled = false; err.textContent = e.message; err.hidden = false; err.scrollIntoView({ block: 'nearest' }); });
       });

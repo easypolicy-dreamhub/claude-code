@@ -54,9 +54,24 @@ t('bring-back under own downline 422 (cycle)', fails(fn() => $add(['email' => 'o
 t('super admin as upline allowed', ($add(['email' => 'a9@x.com', 'upline_id' => 1]) && $row('a9@x.com')['upline_id'] == 1));
 t('audit has rank+upline', (bool)preg_match('/"rank":"unit_manager"/', $pdo->query("SELECT detail FROM audit_log WHERE action='access.add' ORDER BY id LIMIT 1 OFFSET 1")->fetchColumn()));
 t('tools still set (basic default)', count($pdo->query("SELECT 1 FROM tool_access WHERE member_id=" . $row('a1@x.com')['id'])->fetchAll()) === count(basic_keys()));
+// switching an existing person to Team member (the Tester -> Team member case)
+$pdo->exec("INSERT INTO members (id,email,name,member_type,rank_label) VALUES (70,'tst@x.com','Tester T','tester','unit_manager')");
+t('tester -> team without upline 422, unchanged', fails(fn() => access_update($pdo, $boss, 70, ['type' => 'team'])) === 422 && $row('tst@x.com')['member_type'] === 'tester' && $row('tst@x.com')['upline_id'] === null);
+t('tester -> team bad upline 422', fails(fn() => access_update($pdo, $boss, 70, ['type' => 'team', 'upline_id' => 4])) === 422);
+t('tester -> team bad rank 422', fails(fn() => access_update($pdo, $boss, 70, ['type' => 'team', 'upline_id' => 2, 'rank' => 'ceo'])) === 422);
+access_update($pdo, $boss, 70, ['type' => 'team', 'upline_id' => '3', 'rank' => 'agent']);
+t('tester -> team with upline + rank saved', $row('tst@x.com')['member_type'] === 'team' && $row('tst@x.com')['upline_id'] == 3 && $row('tst@x.com')['rank_label'] === 'agent');
+$pdo->exec("INSERT INTO members (id,email,name,member_type,rank_label) VALUES (71,'tst2@x.com','Tester 2','intern','unit_manager')");
+access_update($pdo, $boss, 71, ['type' => 'team', 'upline_id' => 2]);
+t('no rank sent keeps their stored rank', $row('tst2@x.com')['rank_label'] === 'unit_manager' && $row('tst2@x.com')['upline_id'] == 2);
+access_update($pdo, $boss, 71, ['name' => 'Renamed']);
+t('rename of a team member needs no upline', $row('tst2@x.com')['name'] === 'Renamed' && $row('tst2@x.com')['upline_id'] == 2);
+access_update($pdo, $boss, 71, ['type' => 'tester']);
+t('team -> tester still clears upline', $row('tst2@x.com')['upline_id'] === null && $row('tst2@x.com')['member_type'] === 'tester');
 $ov = access_overview($pdo, null, load_member_map($pdo));
 $names = array_column($ov['uplines'], 'name');
 t('uplines: active team + super only', in_array('Boss', $names) && in_array('Ann UM', $names) && !in_array('Staff', $names) && !in_array('Gone', $names));
 t('uplines sorted by name', $names === (function ($a) { usort($a, 'strcasecmp'); return $a; })($names));
+t('overview people carry rank', in_array('unit_manager', array_column($ov['people'], 'rank'), true));
 t('overview keeps old keys', isset($ov['people'], $ov['catalog'], $ov['groups'], $ov['types'], $ov['basic'], $ov['cloudflare']) && $ov['ranks']['unit_manager'] === 'Unit Manager');
 echo "\n$pass passed, $fail failed\n"; exit($fail ? 1 : 0);

@@ -38,6 +38,24 @@ const state = { me: { id: 1, name: 'Boss' }, people: [{ id: 2, email: 'um@x.com'
   const i = posts.filter(x => x.action === 'add')[1];
   ok('intern closes straight away, no confirmation', await p.locator('dialog[open]').count() === 0);
   ok('intern payload has no rank/upline', i && i.type === 'intern' && !('rank' in i) && !('upline_id' in i));
+  // edit dialog: Tester -> Team member
+  state.people.push({ id: 9, email: 't@x.com', name: 'Tess', type: 'tester', rank: '', super: false, active: true, in_cloudflare: true, suspended: false, tools: [], status: 'ok' });
+  await p.reload(); await p.waitForSelector('text=Tess'); await p.click('text=Tess'); await p.waitForSelector('#pType');
+  ok('edit: no Rank/Upline while Tester', await p.locator('#pUpline').count() === 0);
+  await p.selectOption('#pType', 'team'); await p.waitForSelector('#pUpline');
+  ok('edit: Upline blank + Rank shown after choosing Team member', await p.inputValue('#pUpline') === '' && await p.inputValue('#pRank') === 'agent');
+  ok('edit: Save disabled until upline', await p.locator('dialog button:text-is("Save")').first().isDisabled());
+  await p.selectOption('#pUpline', '2'); await p.selectOption('#pRank', 'unit_manager');
+  await p.click('dialog button:text-is("Save")'); await p.waitForTimeout(300);
+  const u = posts.filter(x => x.action === 'update').pop();
+  ok('edit: payload has type, rank, upline', u && u.type === 'team' && u.rank === 'unit_manager' && u.upline_id === 2 && u.id === 9);
+  ok('edit: confirmation shown', await p.locator('dialog:has-text("Tess is a Team member now")').count() === 1 && await p.locator('dialog:has-text("Unit Manager under Ann UM")').count() === 1);
+  ok('edit: Open Team page + Keep editing + Done', await p.locator('dialog a:text-is("Open Team page")').count() === 1 && await p.locator('dialog button:text-is("Keep editing")').count() === 1 && await p.locator('dialog button:text-is("Done")').count() === 1);
+  await p.click('dialog button:text-is("Keep editing")'); await p.waitForSelector('#pType'); ok('edit: Keep editing returns to the person', true);
+  // a plain rename must not ask for anything
+  await p.fill('#pName', 'Tess2'); await p.click('dialog button:text-is("Save")'); await p.waitForTimeout(300);
+  const r = posts.filter(x => x.action === 'update').pop();
+  ok('edit: plain rename sends no rank/upline', r && r.name === 'Tess2' && !('upline_id' in r));
   ok('no JS errors', errs.length === 0); if (errs.length) console.log(errs);
   console.log(`\n${pass} passed, ${fail} failed`); await b.close(); process.exit(fail ? 1 : 0);
 })();
