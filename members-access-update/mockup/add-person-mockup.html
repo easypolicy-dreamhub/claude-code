@@ -1,0 +1,37 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mock-up: Add a person</title>
+<style>
+body{font:15px system-ui,sans-serif;background:#f3f4f6;margin:0;padding:16px;color:#111}
+.note{max-width:520px;margin:0 auto 12px;background:#fff8e1;border:1px solid #f0d37a;border-radius:8px;padding:10px 12px;font-size:13px}
+.dlg{max-width:520px;margin:0 auto 16px;background:#fff;border-radius:12px;padding:18px;box-shadow:0 2px 12px #0002}
+h2{margin:0 0 12px;font-size:18px} label{display:block;font-weight:600;margin:12px 0 4px;font-size:13px}
+input,select{width:100%;padding:10px;border:1px solid #bbb;border-radius:8px;font-size:15px;box-sizing:border-box}
+.types{display:flex;gap:6px;flex-wrap:wrap}.t{padding:8px 10px;border:1px solid #bbb;border-radius:8px;font-size:13px;background:#fff}.t.on{border-color:#1a56db;background:#e8f0fe;font-weight:600}
+.hint{font-size:12px;color:#555;margin:4px 0 0}.req{color:#c00}
+button.go{margin-top:16px;padding:11px 18px;border:0;border-radius:8px;background:#1a56db;color:#fff;font-size:15px}button.go:disabled{background:#9db4e8}
+.pend{border:2px dashed #e08a00;border-radius:8px;padding:8px;margin-top:12px;background:#fff8ec}
+.team{max-width:520px;margin:0 auto;background:#fff;border-radius:12px;padding:14px 18px;box-shadow:0 2px 12px #0002}
+.team ul{list-style:none;padding-left:18px;margin:4px 0}.new{background:#d9f7d9;border-radius:6px;padding:1px 6px}
+</style></head><body>
+<div class="note"><b>Mock-up only.</b> Not your real page. Type: Team member. Pick an upline to see what happens.</div>
+<div class="dlg"><h2>Add a person</h2>
+<label>Login email</label><input value="newagent@example.com">
+<label>Name</label><input id="nm" value="Mary">
+<label>Type</label><div class="types"><span class="t on">Team member</span><span class="t">Admin</span><span class="t">Tester</span><span class="t">Intern</span><span class="t">Training committee</span></div>
+<label>Upline (their recruiter) <span class="req">*</span></label>
+<select id="up"><option value="">— Choose upline —</option><option>Boss (you)</option><option>Ann (Unit Manager)</option><option>Bob (Agent)</option><option>Carl (Group Manager)</option></select>
+<p class="hint">Required. Nothing is chosen for you.</p>
+<div class="pend"><label style="margin-top:0">Rank</label><select><option>Agent</option><option>Unit Manager</option><option>Group Manager</option></select>
+<p class="hint">Still waiting for your answer: show this or not?</p></div>
+<button class="go" id="go" disabled>Add person</button></div>
+<div class="team"><b>Team page, after pressing Add</b><div id="tree" class="hint">Choose an upline above to preview.</div></div>
+<script>
+var up=document.getElementById('up'),go=document.getElementById('go'),tree=document.getElementById('tree');
+up.onchange=function(){go.disabled=!up.value;
+ if(!up.value){tree.textContent='Choose an upline above to preview.';return}
+ var u=up.value.replace(/ \(.*\)/,'');
+ tree.innerHTML='<ul><li>Boss<ul><li>Ann<ul><li>Bob</li></ul></li><li>Carl</li></ul></li></ul>';
+ var li=[].slice.call(tree.querySelectorAll('li')).filter(function(x){return x.firstChild.textContent.trim()===u})[0];
+ var ul=li.querySelector('ul');if(!ul){ul=document.createElement('ul');li.appendChild(ul)}
+ ul.insertAdjacentHTML('beforeend','<li><span class="new">Mary (new)</span></li>');};
+</script></body></html>
